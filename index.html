@@ -133,9 +133,9 @@ function render(){
  }else if(tab==='food'){
   app.innerHTML=`<h2>Харчування</h2><div class="card"><div style="font-size:28px">🥗</div><h3>Щоденник харчування</h3><p class="muted">Сніданок, обід, вечеря, перекуси, калорії та макронутрієнти будуть додані на наступному етапі.</p><span class="pill">У розробці</span></div><div class="card"><h3>Фото їжі</h3><p class="muted">Планується вибір фото з галереї та оцінка порції й калорій із підтвердженням.</p></div>`;
  }else{
-  app.innerHTML=`<h2>Профіль і сім’я</h2><div class="card"><h3>Особистий профіль</h3><p class="muted">Анкета, цілі, заміри та приватні записи будуть додані окремо.</p></div><div class="card"><h3>Сімейний доступ</h3><p class="muted">Увійшла як: ${esc(currentUser?.email||'')}</p><p class="small">Особисті дані не повинні бути спільними за замовчуванням. Синхронізацію та розмежування доступу налаштуємо окремо.</p></div><div class="card"><h3>Приватність</h3><p class="muted">Зовнішні сповіщення з особистими даними не надсилаються.</p></div>${currentUser?.uid===OWNER_UID?'<div class="card"><h3>Заявки на доступ</h3><div id="requestsBox">Завантаження…</div></div>':''}<button class="secondary" id="logoutButton">Вийти з акаунта</button>`;
-  $('#logoutButton').onclick=async()=>{await signOut(auth);};
-  if(currentUser?.uid===OWNER_UID)loadRequests();
+  app.innerHTML=`<h2>Профіль і сім’я</h2><div class="card"><h3>Особистий профіль</h3><p class="muted">Анкета, цілі, заміри та приватні записи будуть додані окремо.</p></div><div class="card"><h3>Сімейний доступ</h3><p class="muted">Увійшла як: ${esc(currentUser?.email||'')}</p><p class="small">Особисті дані не повинні бути спільними за замовчуванням. Синхронізацію та розмежування доступу налаштуємо окремо.</p></div><div class="card"><h3>Приватність</h3><p class="muted">Зовнішні сповіщення з особистими даними не надсилаються.</p></div>${currentUser?.uid===window.NOVA_OWNER_UID?'<div class="card"><h3>Заявки на доступ</h3><div id="requestsBox">Завантаження…</div></div>':''}<button class="secondary" id="logoutButton">Вийти з акаунта</button>`;
+  $('#logoutButton').onclick=async()=>{await window.novaSignOut();};
+  if(currentUser?.uid===window.NOVA_OWNER_UID)window.novaLoadRequests();
  }
 }
 </script>
@@ -150,6 +150,11 @@ const gate=document.getElementById("authGate"),nav=document.getElementById("main
 const loginForm=document.getElementById("loginForm"),registerForm=document.getElementById("registerForm"),message=document.getElementById("authMessage");
 const loginButton=document.getElementById("loginButton"),registerButton=document.getElementById("registerButton");
 let authReady=false;
+
+// Зв'язок між основним інтерфейсом і Firebase-модулем.
+window.NOVA_OWNER_UID = OWNER_UID;
+window.novaSignOut = () => signOut(auth);
+window.novaLoadRequests = loadRequests;
 
 function switchAuth(mode){
  const isLogin=mode==="login";
