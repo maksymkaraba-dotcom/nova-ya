@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="uk">
 <head>
@@ -10,77 +9,95 @@
 <link rel="icon" href="icons/icon-192.png">
 <title>Нова я</title>
 <style>
-:root{color-scheme:dark;--bg:#111318;--panel:#20222b;--accent:#b9a7f5;--muted:#aaa7b5;--line:#393943}
+:root{color-scheme:dark;--bg:#111318;--panel:#20222b;--panel2:#292633;--accent:#b9a7f5;--muted:#aaa7b5;--line:#393943;--danger:#ff9b9b}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
 header{padding:22px 18px 12px;display:flex;justify-content:space-between;align-items:center}
 .kicker{font-size:11px;letter-spacing:1px;color:var(--accent);font-weight:700}
 .brand{font-size:29px;font-weight:800;margin:2px 0}
-main{padding:0 16px 95px;max-width:680px;margin:auto}
+main{padding:0 16px 100px;max-width:680px;margin:auto}
 .hero{background:linear-gradient(135deg,#302944,#211f2d);padding:20px;border-radius:20px;margin:8px 0 18px}
 h2{font-size:21px;margin:8px 0}
+h3{margin:8px 0}
 .muted{color:var(--muted);font-size:13px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card{background:var(--panel);border-radius:17px;padding:15px;margin:10px 0}
 .tile{min-height:110px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
-.tile .emoji{font-size:24px}
-.tile b{font-size:15px}
-.tile small{color:var(--muted)}
+.tile .emoji{font-size:24px}.tile b{font-size:15px}.tile small{color:var(--muted)}
 nav{position:fixed;bottom:0;left:0;right:0;background:#191b22;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}
 nav button{background:none;border:0;color:var(--muted);font-size:11px;padding:5px 3px;min-width:18%;cursor:pointer}
 nav button.active{color:var(--accent);font-weight:700}
 button,.btn{border:0;border-radius:12px;padding:12px 14px;background:var(--accent);color:#17131f;font-weight:700;cursor:pointer}
 button.secondary{background:#383345;color:#fff}
+button.danger{background:#633b46;color:#fff}
+button:disabled{opacity:.55;cursor:wait}
 input,select,textarea{width:100%;padding:12px;border:1px solid #514d60;border-radius:12px;background:#171920;color:white;margin:6px 0 12px;font:inherit}
 label{font-size:13px;color:#d4d0dc}
 form{margin-top:12px}
-.row{display:flex;gap:9px;align-items:center}
-.row>*{flex:1}
+.row{display:flex;gap:9px;align-items:center}.row>*{flex:1;min-width:0}
 .task{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
 .task input{width:auto;margin:0;accent-color:var(--accent)}
 .task.done span{text-decoration:line-through;color:var(--muted)}
 .event{border-left:3px solid var(--accent);padding:9px 12px;margin:9px 0;background:#25242e;border-radius:0 12px 12px 0}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
 .day{padding:9px 0;border-radius:9px;background:#292a33;font-size:13px}
-.day.today{background:#6651a0}
-.day.has:after{content:"•";display:block;color:var(--accent);line-height:8px}
+.day.today{background:#6651a0}.day.has:after{content:"•";display:block;color:var(--accent);line-height:8px}
 .notice{font-size:12px;color:var(--muted);line-height:1.5}
 .pill{display:inline-block;background:#342d49;color:#e5ddff;padding:5px 9px;border-radius:20px;font-size:11px}
-#authGate{position:fixed;inset:0;z-index:9999;background:#111318;display:flex;align-items:center;justify-content:center;padding:22px}
-#loginBox{width:100%;max-width:420px;background:#20222b;padding:24px;border-radius:20px}
-#loginBox h1{color:#b9a7f5}
-#loginBox p{color:var(--muted)}
-#loginBox input{display:block;width:100%;padding:13px;margin:8px 0 16px}
-#loginBox button{width:100%;padding:14px}
-#loginMessage{color:#ffaaaa!important;font-size:13px}
+#authGate{position:fixed;inset:0;z-index:9999;background:#111318;display:flex;align-items:center;justify-content:center;padding:22px;overflow:auto}
+#authBox{width:100%;max-width:430px;background:var(--panel);padding:22px;border-radius:20px;margin:auto}
+#authBox h1{color:var(--accent);margin:0 0 5px}
+#authBox p{color:var(--muted)}
+#authBox button{width:100%;margin-top:5px}
+.authSwitch{display:flex;gap:8px;margin:14px 0}
+.authSwitch button{flex:1}
+.authSwitch .selected{background:var(--accent);color:#17131f}
+.authSwitch .notSelected{background:#383345;color:#fff}
+#authMessage{color:#ffaaaa!important;font-size:13px;min-height:18px}
+.request{padding:12px 0;border-bottom:1px solid var(--line)}
+.small{font-size:12px;color:var(--muted)}
+.hidden{display:none!important}
 </style>
 </head>
 <body>
 
 <div id="authGate">
-  <form id="loginBox">
+  <div id="authBox">
     <h1>Нова я ♡</h1>
-    <p>Приватний сімейний простір</p>
-    <label for="loginEmail">Електронна пошта</label>
-    <input id="loginEmail" type="email" required autocomplete="username">
-    <label for="loginPassword">Пароль</label>
-    <input id="loginPassword" type="password" required autocomplete="current-password">
-    <button type="submit">Увійти</button>
-    <p id="loginMessage"></p>
-  </form>
+    <p>Приватний сімейний простір. Реєстрація доступна за посиланням, а доступ відкриває власниця.</p>
+    <div class="authSwitch">
+      <button id="showLogin" class="selected" type="button">Увійти</button>
+      <button id="showRegister" class="notSelected" type="button">Створити акаунт</button>
+    </div>
+    <form id="loginForm">
+      <label for="loginEmail">Електронна пошта</label>
+      <input id="loginEmail" type="email" required autocomplete="username">
+      <label for="loginPassword">Пароль</label>
+      <input id="loginPassword" type="password" required autocomplete="current-password">
+      <button type="submit" id="loginButton">Увійти</button>
+    </form>
+    <form id="registerForm" class="hidden">
+      <label for="registerName">Як тебе звати?</label>
+      <input id="registerName" maxlength="60" required autocomplete="name" placeholder="Ім'я">
+      <label for="registerEmail">Електронна пошта</label>
+      <input id="registerEmail" type="email" required autocomplete="email">
+      <label for="registerPassword">Створи пароль (не менше 6 символів)</label>
+      <input id="registerPassword" type="password" minlength="6" required autocomplete="new-password">
+      <button type="submit" id="registerButton">Зареєструватися та надіслати заявку</button>
+    </form>
+    <p id="authMessage" role="status"></p>
+    <p class="small">Після реєстрації заявка чекатиме на підтвердження власниці. До схвалення розділи програми будуть закриті.</p>
+  </div>
 </div>
 
 <header>
-  <div>
-    <div class="kicker">ТВІЙ ОСОБИСТИЙ ПРОСТІР</div>
-    <div class="brand">Нова я</div>
-  </div>
+  <div><div class="kicker">ТВІЙ ОСОБИСТИЙ ПРОСТІР</div><div class="brand">Нова я</div></div>
   <div class="pill">♡</div>
 </header>
 
 <main id="app"></main>
 
-<nav>
+<nav id="mainNav" class="hidden">
   <button data-tab="home" class="active">⌂<br>Головна</button>
   <button data-tab="day">✓<br>Мій день</button>
   <button data-tab="calendar">▦<br>Календар</button>
@@ -92,227 +109,143 @@ form{margin-top:12px}
 const $=s=>document.querySelector(s);
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-
-let tab='home',tasks=read('ny_tasks',[]),events=read('ny_events',[]);
-
+let tab='home',tasks=read('ny_tasks',[]),events=read('ny_events',[]),currentUser=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-function setTab(t){
-  tab=t;
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
-  render();
-}
-
+function setTab(t){tab=t;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));render();}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
-
-function addTask(v){
-  if(!v.trim())return;
-  tasks.push({id:Date.now(),text:v.trim(),done:false});
-  write('ny_tasks',tasks);
-  render();
-}
-
-function addEvent(title,date,type,person){
-  if(!title.trim()||!date)return;
-  events.push({id:Date.now(),title:title.trim(),date,type,person});
-  write('ny_events',events);
-  render();
-}
-
+function addTask(v){if(!v.trim())return;tasks.push({id:Date.now(),text:v.trim(),done:false});write('ny_tasks',tasks);render();}
+function addEvent(title,date,type,person){if(!title.trim()||!date)return;events.push({id:Date.now(),title:title.trim(),date,type,person});write('ny_events',events);render();}
 function render(){
-  const app=$('#app');
-
-  if(tab==='home'){
-    app.innerHTML=`
-    <section class="hero">
-      <div class="kicker">ТВОЯ СІМ'Я · ТВОЇ ПЛАНИ</div>
-      <h2>Привіт! ❤️</h2>
-      <p class="muted">Маленькими кроками до кращого життя.</p>
-      <div class="row">
-        <div class="card"><b>${tasks.filter(x=>!x.done).length}</b><div class="muted">Незавершені справи</div></div>
-        <div class="card"><b>${events.length}</b><div class="muted">Заплановані події</div></div>
-      </div>
-    </section>
-    <h2>Твої розділи</h2>
-    <div class="grid">
-      ${[['✓','Мій день','Справи та розпорядок','day'],['▦','Сімейний календар','Свята, лікарі, зустрічі','calendar'],['♡','Харчування','Їжа та рецепти','food'],['☻','Профіль і сім’я','Налаштування та приватність','profile']].map(x=>`
-      <div class="card tile" data-go="${x[3]}">
-        <span class="emoji">${x[0]}</span><b>${x[1]}</b><small>${x[2]}</small>
-      </div>`).join('')}
-    </div>`;
-    app.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>setTab(x.dataset.go));
-
-  }else if(tab==='day'){
-    app.innerHTML=`
-    <h2>Мій день</h2>
-    <p class="muted">Записуй справи й відмічай виконане.</p>
-    <form id="taskform">
-      <label>Нова справа</label>
-      <div class="row">
-        <input id="tasktext" placeholder="Наприклад, купити продукти" required>
-        <button>Додати</button>
-      </div>
-    </form>
-    <div class="card">
-      ${tasks.length?tasks.map(t=>`
-      <div class="task ${t.done?'done':''}">
-        <input type="checkbox" data-check="${t.id}" ${t.done?'checked':''}>
-        <span style="flex:1">${esc(t.text)}</span>
-        <button class="secondary" data-del="${t.id}">×</button>
-      </div>`).join(''):'<p class="muted">Поки немає справ. Додай першу!</p>'}
-    </div>
-    <p class="notice">Справи поки зберігаються на цьому телефоні в цьому браузері.</p>`;
-
-    $('#taskform').onsubmit=e=>{
-      e.preventDefault();
-      addTask($('#tasktext').value);
-    };
-
-    app.querySelectorAll('[data-check]').forEach(x=>x.onchange=()=>{
-      tasks=tasks.map(t=>t.id==x.dataset.check?{...t,done:x.checked}:t);
-      write('ny_tasks',tasks);
-      render();
-    });
-
-    app.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{
-      tasks=tasks.filter(t=>t.id!=x.dataset.del);
-      write('ny_tasks',tasks);
-      render();
-    });
-
-  }else if(tab==='calendar'){
-    const now=new Date(),year=now.getFullYear(),month=now.getMonth();
-    const first=(new Date(year,month,1).getDay()+6)%7;
-    const count=new Date(year,month+1,0).getDate();
-    const monthName=new Intl.DateTimeFormat('uk',{month:'long',year:'numeric'}).format(now);
-    const cells=Array(first).fill(' ').concat(Array.from({length:count},(_,i)=>i+1));
-
-    app.innerHTML=`
-    <h2>Сімейний календар</h2>
-    <p class="muted">${monthName}</p>
-    <div class="card">
-      <div class="days">
-        ${['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(x=>`<div class="muted">${x}</div>`).join('')}
-        ${cells.map(d=>`<div class="day ${d===now.getDate()?'today':''} ${events.some(e=>new Date(e.date+'T00:00:00').getDate()===d)?'has':''}">${d}</div>`).join('')}
-      </div>
-    </div>
-    <div class="card">
-      <h3>Додати подію</h3>
-      <form id="eventform">
-        <label>Назва події</label>
-        <input id="etitle" placeholder="Наприклад, прийом у лікаря" required>
-        <div class="row">
-          <div><label>Дата</label><input id="edate" type="date" required></div>
-          <div><label>Тип</label>
-            <select id="etype">
-              <option>Зустріч</option><option>Лікар</option><option>Свято</option><option>Школа</option><option>Поїздка</option><option>Інше</option>
-            </select>
-          </div>
-        </div>
-        <label>Для кого (необов'язково)</label>
-        <input id="eperson" placeholder="Уся сім'я / Оксана / Юра / Джек">
-        <button>Зберегти подію</button>
-      </form>
-    </div>
-    <h3>Майбутні події</h3>
-    ${events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`
-    <div class="event">
-      <b>${esc(e.title)}</b>
-      <div class="muted">${new Date(e.date+'T00:00:00').toLocaleDateString('uk')} · ${esc(e.type)} ${e.person?'· '+esc(e.person):''}</div>
-      <button class="secondary" data-evdel="${e.id}">Видалити</button>
-    </div>`).join('')||'<p class="muted">Подій ще немає.</p>'}
-    <p class="notice">Це поки особистий календар на одному пристрої. Спільну синхронізацію підключимо окремо.</p>`;
-
-    $('#eventform').onsubmit=e=>{
-      e.preventDefault();
-      addEvent($('#etitle').value,$('#edate').value,$('#etype').value,$('#eperson').value);
-    };
-
-    app.querySelectorAll('[data-evdel]').forEach(x=>x.onclick=()=>{
-      events=events.filter(e=>e.id!=x.dataset.evdel);
-      write('ny_events',events);
-      render();
-    });
-
-  }else if(tab==='food'){
-    app.innerHTML=`
-    <h2>Харчування</h2>
-    <div class="card">
-      <div style="font-size:28px">🥗</div>
-      <h3>Щоденник харчування</h3>
-      <p class="muted">Тут з'являться сніданок, обід, вечеря, перекуси, калорії та макронутрієнти.</p>
-      <span class="pill">Наступний етап розробки</span>
-    </div>
-    <div class="card">
-      <h3>Фото їжі</h3>
-      <p class="muted">Плануємо вибір фото з галереї та оцінку порції й калорій із підтвердженням.</p>
-    </div>`;
-
-  }else{
-    app.innerHTML=`
-    <h2>Профіль і сім'я</h2>
-    <div class="card">
-      <h3>Особистий профіль</h3>
-      <p class="muted">Анкета, цілі, заміри та приватні записи будуть у наступному етапі.</p>
-    </div>
-    <div class="card">
-      <h3>Сімейна група</h3>
-      <p class="muted">Запрошення та спільна синхронізація потребують окремого налаштування.</p>
-    </div>
-    <div class="card">
-      <h3>Приватність</h3>
-      <p class="muted">Ця версія не надсилає сповіщень і не показує дані на екрані блокування.</p>
-    </div>
-    <button class="secondary" id="export">Експортувати мої дані</button>`;
-
-    $('#export').onclick=()=>{
-      const blob=new Blob([JSON.stringify({tasks,events},null,2)],{type:'application/json'});
-      const a=document.createElement('a');
-      a.href=URL.createObjectURL(blob);
-      a.download='nova-ya-data.json';
-      a.click();
-      URL.revokeObjectURL(a.href);
-    };
-  }
-}
-
-render();
-
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){
-  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ const app=$('#app');
+ if(tab==='home'){
+  app.innerHTML=`<section class="hero"><div class="kicker">ТВОЯ СІМ'Я · ТВОЇ ПЛАНИ</div><h2>Привіт! ❤️</h2><p class="muted">Маленькими кроками до кращого життя.</p><div class="row"><div class="card"><b>${tasks.filter(x=>!x.done).length}</b><div class="muted">Незавершені справи</div></div><div class="card"><b>${events.length}</b><div class="muted">Заплановані події</div></div></div></section><h2>Твої розділи</h2><div class="grid">${[['✓','Мій день','Справи та розпорядок','day'],['▦','Сімейний календар','Свята, лікарі, зустрічі','calendar'],['♡','Харчування','Їжа та рецепти','food'],['☻','Профіль і сім’я','Налаштування та приватність','profile']].map(x=>`<div class="card tile" data-go="${x[3]}"><span class="emoji">${x[0]}</span><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div>`;
+  app.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>setTab(x.dataset.go));
+ }else if(tab==='day'){
+  app.innerHTML=`<h2>Мій день</h2><p class="muted">Записуй справи й відмічай виконане.</p><form id="taskform"><label>Нова справа</label><div class="row"><input id="tasktext" placeholder="Наприклад, купити продукти" required><button>Додати</button></div></form><div class="card">${tasks.length?tasks.map(t=>`<div class="task ${t.done?'done':''}"><input type="checkbox" data-check="${t.id}" ${t.done?'checked':''}><span style="flex:1">${esc(t.text)}</span><button class="secondary" data-del="${t.id}">×</button></div>`).join(''):'<p class="muted">Поки немає справ. Додай першу!</p>'}</div><p class="notice">Наразі справи зберігаються локально на цьому пристрої. Синхронізацію між членами сім’ї підключимо окремим етапом.</p>`;
+  $('#taskform').onsubmit=e=>{e.preventDefault();addTask($('#tasktext').value);};
+  app.querySelectorAll('[data-check]').forEach(x=>x.onchange=()=>{tasks=tasks.map(t=>t.id==x.dataset.check?{...t,done:x.checked}:t);write('ny_tasks',tasks);render();});
+  app.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{tasks=tasks.filter(t=>t.id!=x.dataset.del);write('ny_tasks',tasks);render();});
+ }else if(tab==='calendar'){
+  const now=new Date(),year=now.getFullYear(),month=now.getMonth(),first=(new Date(year,month,1).getDay()+6)%7,count=new Date(year,month+1,0).getDate(),monthName=new Intl.DateTimeFormat('uk',{month:'long',year:'numeric'}).format(now),cells=Array(first).fill(' ').concat(Array.from({length:count},(_,i)=>i+1));
+  app.innerHTML=`<h2>Сімейний календар</h2><p class="muted">${monthName}</p><div class="card"><div class="days">${['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(x=>`<div class="muted">${x}</div>`).join('')}${cells.map(d=>`<div class="day ${d===now.getDate()?'today':''} ${events.some(e=>new Date(e.date+'T00:00:00').getDate()===d&&new Date(e.date+'T00:00:00').getMonth()===month)?'has':''}">${d}</div>`).join('')}</div></div><div class="card"><h3>Додати подію</h3><form id="eventform"><label>Назва події</label><input id="etitle" placeholder="Наприклад, прийом у лікаря" required><div class="row"><div><label>Дата</label><input id="edate" type="date" required></div><div><label>Тип</label><select id="etype"><option>Зустріч</option><option>Лікар</option><option>Свято</option><option>Школа</option><option>Поїздка</option><option>Інше</option></select></div></div><label>Для кого (необов'язково)</label><input id="eperson" placeholder="Уся сім'я / Оксана / Юра / Джек"><button>Зберегти подію</button></form></div><h3>Майбутні події</h3>${events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<div class="event"><b>${esc(e.title)}</b><div class="muted">${new Date(e.date+'T00:00:00').toLocaleDateString('uk')} · ${esc(e.type)} ${e.person?'· '+esc(e.person):''}</div><button class="secondary" data-evdel="${e.id}">Видалити</button></div>`).join('')||'<p class="muted">Подій ще немає.</p>'}<p class="notice">Наразі календар локальний на цьому пристрої. Спільну синхронізацію ще потрібно підключити.</p>`;
+  $('#eventform').onsubmit=e=>{e.preventDefault();addEvent($('#etitle').value,$('#edate').value,$('#etype').value,$('#eperson').value);};
+  app.querySelectorAll('[data-evdel]').forEach(x=>x.onclick=()=>{events=events.filter(e=>e.id!=x.dataset.evdel);write('ny_events',events);render();});
+ }else if(tab==='food'){
+  app.innerHTML=`<h2>Харчування</h2><div class="card"><div style="font-size:28px">🥗</div><h3>Щоденник харчування</h3><p class="muted">Сніданок, обід, вечеря, перекуси, калорії та макронутрієнти будуть додані на наступному етапі.</p><span class="pill">У розробці</span></div><div class="card"><h3>Фото їжі</h3><p class="muted">Планується вибір фото з галереї та оцінка порції й калорій із підтвердженням.</p></div>`;
+ }else{
+  app.innerHTML=`<h2>Профіль і сім’я</h2><div class="card"><h3>Особистий профіль</h3><p class="muted">Анкета, цілі, заміри та приватні записи будуть додані окремо.</p></div><div class="card"><h3>Сімейний доступ</h3><p class="muted">Увійшла як: ${esc(currentUser?.email||'')}</p><p class="small">Особисті дані не повинні бути спільними за замовчуванням. Синхронізацію та розмежування доступу налаштуємо окремо.</p></div><div class="card"><h3>Приватність</h3><p class="muted">Зовнішні сповіщення з особистими даними не надсилаються.</p></div>${currentUser?.uid===OWNER_UID?'<div class="card"><h3>Заявки на доступ</h3><div id="requestsBox">Завантаження…</div></div>':''}<button class="secondary" id="logoutButton">Вийти з акаунта</button>`;
+  $('#logoutButton').onclick=async()=>{await signOut(auth);};
+  if(currentUser?.uid===OWNER_UID)loadRequests();
+ }
 }
 </script>
 
 <script type="module">
-import { login, watchLogin } from "./auth.js";
+import {auth,db} from "./firebase.js";
+import {createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {doc,getDoc,setDoc,serverTimestamp,collection,getDocs,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-const gate=document.getElementById("authGate");
-const form=document.getElementById("loginBox");
-const message=document.getElementById("loginMessage");
-const button=form.querySelector("button");
+const OWNER_UID="zCRb8IPI2MSkdNM6f6EEZXGUbC82";
+const gate=document.getElementById("authGate"),nav=document.getElementById("mainNav");
+const loginForm=document.getElementById("loginForm"),registerForm=document.getElementById("registerForm"),message=document.getElementById("authMessage");
+const loginButton=document.getElementById("loginButton"),registerButton=document.getElementById("registerButton");
+let authReady=false;
 
-watchLogin(user=>{
-  gate.style.display=user?"none":"flex";
+function switchAuth(mode){
+ const isLogin=mode==="login";
+ loginForm.classList.toggle("hidden",!isLogin);
+ registerForm.classList.toggle("hidden",isLogin);
+ document.getElementById("showLogin").className=isLogin?"selected":"notSelected";
+ document.getElementById("showRegister").className=isLogin?"notSelected":"selected";
+ message.textContent="";
+}
+document.getElementById("showLogin").onclick=()=>switchAuth("login");
+document.getElementById("showRegister").onclick=()=>switchAuth("register");
+
+loginForm.addEventListener("submit",async e=>{
+ e.preventDefault();message.textContent="Перевіряємо вхід…";loginButton.disabled=true;
+ try{
+  await signInWithEmailAndPassword(auth,document.getElementById("loginEmail").value.trim(),document.getElementById("loginPassword").value);
+  message.textContent="Вхід успішний. Перевіряємо дозвіл…";
+ }catch(err){message.textContent=authError(err);}
+ finally{loginButton.disabled=false;}
 });
 
-form.addEventListener("submit",async event=>{
-  event.preventDefault();
-  message.textContent="Перевіряємо доступ...";
-  button.disabled=true;
+registerForm.addEventListener("submit",async e=>{
+ e.preventDefault();message.textContent="Створюємо акаунт і надсилаємо заявку…";registerButton.disabled=true;
+ let createdUser=null;
+ try{
+  const name=document.getElementById("registerName").value.trim();
+  const email=document.getElementById("registerEmail").value.trim();
+  const password=document.getElementById("registerPassword").value;
+  const result=await createUserWithEmailAndPassword(auth,email,password);
+  createdUser=result.user;
+  await setDoc(doc(db,"joinRequests",createdUser.uid),{uid:createdUser.uid,name,email,status:"pending",createdAt:serverTimestamp()});
+  await signOut(auth);
+  switchAuth("login");
+  message.textContent="Заявку надіслано! Тепер дочекайся підтвердження власниці й увійди знову.";
+  document.getElementById("loginEmail").value=email;
+ }catch(err){
+  if(createdUser){try{await signOut(auth);}catch{}}
+  message.textContent=authError(err);
+ }finally{registerButton.disabled=false;}
+});
 
-  try{
-    await login(
-      document.getElementById("loginEmail").value,
-      document.getElementById("loginPassword").value
-    );
-    message.textContent="Вхід успішний!";
-  }catch(error){
-    message.textContent=error.message;
-  }finally{
-    button.disabled=false;
+function authError(err){
+ const code=err?.code||"";
+ if(code==="auth/email-already-in-use")return "Ця електронна пошта вже зареєстрована. Спробуй увійти.";
+ if(code==="auth/weak-password")return "Пароль має містити щонайменше 6 символів.";
+ if(code==="auth/invalid-email")return "Перевір адресу електронної пошти.";
+ if(code==="auth/invalid-credential"||code==="auth/wrong-password"||code==="auth/user-not-found")return "Неправильна пошта або пароль.";
+ if(code==="permission-denied")return "Firebase не дозволив цю дію. Перевір опубліковані правила Firestore.";
+ return err?.message||"Сталася помилка. Спробуй ще раз.";
+}
+
+async function loadRequests(){
+ const box=document.getElementById("requestsBox");if(!box)return;
+ try{
+  const snap=await getDocs(collection(db,"joinRequests"));
+  const pending=snap.docs.filter(d=>d.data().status==="pending");
+  if(!pending.length){box.innerHTML='<p class="muted">Нових заявок немає.</p>';return;}
+  box.innerHTML=pending.map(d=>{const x=d.data();return `<div class="request"><b>${escapeHtml(x.name||"Без імені")}</b><div class="small">${escapeHtml(x.email||"")}</div><div class="row" style="margin-top:8px"><button data-approve="${d.id}">Підтвердити</button><button class="danger" data-reject="${d.id}">Відхилити</button></div></div>`;}).join("");
+  box.querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>approveRequest(b.dataset.approve));
+  box.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>rejectRequest(b.dataset.reject));
+ }catch(err){box.innerHTML='<p class="muted">Не вдалося завантажити заявки. Перевір правила Firestore та права власника.</p>';}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function approveRequest(uid){
+ try{
+  const ref=doc(db,"joinRequests",uid),snap=await getDoc(ref);
+  if(!snap.exists())throw new Error("Заявку не знайдено.");
+  const data=snap.data();
+  await setDoc(doc(db,"allowedUsers",uid),{active:true,name:data.name||"",email:data.email||"",approvedAt:serverTimestamp()});
+  await updateDoc(ref,{status:"approved"});
+  await loadRequests();
+ }catch(err){alert("Не вдалося підтвердити: "+(err.message||err));}
+}
+async function rejectRequest(uid){
+ try{await updateDoc(doc(db,"joinRequests",uid),{status:"rejected"});await loadRequests();}
+ catch(err){alert("Не вдалося відхилити заявку: "+(err.message||err));}
+}
+
+onAuthStateChanged(auth,async user=>{
+ if(!user){currentUser=null;gate.style.display="flex";nav.classList.add("hidden");return;}
+ try{
+  const permission=await getDoc(doc(db,"allowedUsers",user.uid));
+  if(permission.exists()&&permission.data().active===true){
+   currentUser=user;gate.style.display="none";nav.classList.remove("hidden");render();
+  }else{
+   await signOut(auth);currentUser=null;gate.style.display="flex";nav.classList.add("hidden");
+   message.textContent="Твоя заявка ще очікує підтвердження власницею. Після схвалення зможеш увійти.";
   }
+ }catch(err){
+  await signOut(auth);currentUser=null;gate.style.display="flex";nav.classList.add("hidden");
+  message.textContent="Не вдалося перевірити доступ. Перевір з’єднання та правила Firestore.";
+ }
 });
 </script>
-
+<script>
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
 </body>
 </html>
