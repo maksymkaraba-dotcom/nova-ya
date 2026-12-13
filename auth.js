@@ -1,5 +1,6 @@
 
 import {
+  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
@@ -7,7 +8,9 @@ import {
 
 import {
   doc,
-  getDoc
+  getDoc,
+  setDoc,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 import { auth, db } from "./firebase.js";
@@ -20,26 +23,54 @@ async function checkPermission(user) {
   );
 
   return permission.exists() &&
-         permission.data().active === true;
+    permission.data().active === true;
+}
+
+export async function register(name, email, password) {
+  const result = await createUserWithEmailAndPassword(
+    auth,
+    email.trim(),
+    password
+  );
+
+  const user = result.user;
+
+  try {
+    await setDoc(doc(db, "joinRequests", user.uid), {
+      uid: user.uid,
+      name: name.trim(),
+      email: email.trim(),
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+
+    await signOut(auth);
+
+    return true;
+  } catch (error) {
+    await signOut(auth);
+    throw new Error(
+      "Акаунт створено, але заявку не вдалося надіслати. Звернися до власниці."
+    );
+  }
 }
 
 export async function login(email, password) {
-  try {
-    const result = await signInWithEmailAndPassword(
-      auth,
-      email.trim(),
-      password
-    );
+  const result = await signInWithEmailAndPassword(
+    auth,
+    email.trim(),
+    password
+  );
 
-    if (!(await checkPermission(result.user))) {
-      await signOut(auth);
-      throw new Error("Доступ до Нової я ще не надано власником.");
-    }
-
+  if (await checkPermission(result.user)) {
     return result.user;
-  } catch (error) {
-    throw new Error(error.message || "Не вдалося увійти.");
   }
+
+  await signOut(auth);
+
+  throw new Error(
+    "Твоя заявка ще очікує підтвердження власницею."
+  );
 }
 
 export function logout() {
