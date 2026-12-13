@@ -5,11 +5,24 @@ import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {
+  doc,
+  getDoc
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 import { auth, db } from "./firebase.js";
 
-// Вхід лише для користувачів, яких власник додав до списку дозволених.
+async function checkPermission(user) {
+  if (!user) return false;
+
+  const permission = await getDoc(
+    doc(db, "allowedUsers", user.uid)
+  );
+
+  return permission.exists() &&
+         permission.data().active === true;
+}
+
 export async function login(email, password) {
   try {
     const result = await signInWithEmailAndPassword(
@@ -18,11 +31,7 @@ export async function login(email, password) {
       password
     );
 
-    const permission = await getDoc(
-      doc(db, "allowedUsers", result.user.uid)
-    );
-
-    if (!permission.exists() || permission.data().active !== true) {
+    if (!(await checkPermission(result.user))) {
       await signOut(auth);
       throw new Error("Доступ до Нової я ще не надано власником.");
     }
@@ -38,5 +47,22 @@ export function logout() {
 }
 
 export function watchLogin(callback) {
-  return onAuthStateChanged(auth, callback);
+  return onAuthStateChanged(auth, async user => {
+    if (!user) {
+      callback(null);
+      return;
+    }
+
+    try {
+      if (await checkPermission(user)) {
+        callback(user);
+      } else {
+        await signOut(auth);
+        callback(null);
+      }
+    } catch (error) {
+      await signOut(auth);
+      callback(null);
+    }
+  });
 }
