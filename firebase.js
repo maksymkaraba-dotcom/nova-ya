@@ -1,14 +1,15 @@
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+
 import {
   getAuth,
   setPersistence,
   browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyA7KoXVSTpQblq8KpkbPWmFKFoxqZ67nrI",
+  apiKey: "AIzaSyA7KoXVSTpQblq8KpkpBWmFKFoxqZ67nrI",
   authDomain: "nova-ya-family.firebaseapp.com",
   projectId: "nova-ya-family",
   storageBucket: "nova-ya-family.firebasestorage.app",
