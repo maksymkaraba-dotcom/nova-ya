@@ -390,6 +390,7 @@ export function mountRecipes(app, db, user) {
 
         onChange: servings => {
           currentServings[recipe.id] = servings;
+          render();
         }
       }
     );
