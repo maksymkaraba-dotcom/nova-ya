@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -12,8 +13,96 @@ service cloud.firestore {
         && request.auth.uid == "zCRb8IPI2MSkdNM6f6EEZXGUbC82";
     }
 
-    match /joinRequests/{userId} {
+    function isApproved() {
+      return signedIn()
+        && exists(
+          /databases/$(database)/documents/allowedUsers/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/allowedUsers/$(request.auth.uid)
+        ).data.active == true;
+    }
 
+    function validTask(data) {
+      return data.keys().hasAll([
+          "text", "done", "ownerUid", "createdAt", "updatedAt"
+        ])
+        && data.keys().hasOnly([
+          "text", "done", "ownerUid", "createdAt",
+          "updatedAt", "migratedFromLocal"
+        ])
+        && data.text is string
+        && data.done is bool
+        && data.ownerUid is string
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function validEvent(data) {
+      return data.keys().hasAll([
+          "title", "date", "type", "person",
+          "ownerUid", "createdAt", "updatedAt"
+        ])
+        && data.keys().hasOnly([
+          "title", "date", "type", "person",
+          "ownerUid", "createdAt", "updatedAt",
+          "migratedFromLocal"
+        ])
+        && data.title is string
+        && data.date is string
+        && data.type is string
+        && data.person is string
+        && data.ownerUid is string
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function validProduct(data) {
+      return data.keys().hasAll([
+          "name", "quantity", "unit", "category",
+          "expiryDate", "ownerUid", "createdAt", "updatedAt"
+        ])
+        && data.keys().hasOnly([
+          "name", "quantity", "unit", "category",
+          "expiryDate", "ownerUid", "createdAt",
+          "updatedAt", "updatedBy"
+        ])
+        && data.name is string
+        && data.quantity is number
+        && data.quantity > 0
+        && data.unit is string
+        && data.category is string
+        && data.expiryDate is string
+        && data.ownerUid is string
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (
+          !data.keys().hasAny(["updatedBy"])
+          || data.updatedBy is string
+        );
+    }
+
+    function validShopping(data) {
+      return data.keys().hasAll([
+          "name", "quantity", "unit", "category",
+          "ownerUid", "createdAt", "updatedAt"
+        ])
+        && data.keys().hasOnly([
+          "name", "quantity", "unit", "category",
+          "ownerUid", "createdAt", "updatedAt"
+        ])
+        && data.name is string
+        && data.quantity is number
+        && data.quantity > 0
+        && data.unit is string
+        && data.category is string
+        && data.ownerUid is string
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Заявки на приєднання
+    match /joinRequests/{userId} {
       allow create: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.uid == userId
@@ -28,13 +117,105 @@ service cloud.firestore {
       allow read, update, delete: if isOwner();
     }
 
+    // Схвалені користувачі
     match /allowedUsers/{userId} {
-
       allow read: if signedIn()
         && (request.auth.uid == userId || isOwner());
 
       allow create, update, delete: if isOwner();
     }
 
+    // Спільні сімейні завдання
+    match /families/main/tasks/{taskId} {
+      allow read: if isApproved();
+
+      allow create: if isApproved()
+        && validTask(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isApproved()
+        && validTask(request.resource.data)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(["done", "updatedAt"])
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isOwner();
+    }
+
+    // Спільний сімейний календар
+    match /families/main/events/{eventId} {
+      allow read: if isApproved();
+
+      allow create: if isApproved()
+        && validEvent(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isApproved()
+        && (
+          isOwner()
+          || resource.data.ownerUid == request.auth.uid
+        );
+    }
+
+    // Спільні продукти
+    match /families/main/nutritionProducts/{productId} {
+      allow read: if isApproved();
+
+      allow create: if isApproved()
+        && validProduct(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && !request.resource.data.keys().hasAny(["updatedBy"]);
+
+      allow update: if isApproved()
+        && validProduct(request.resource.data)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            "quantity", "expiryDate", "updatedAt", "updatedBy"
+          ])
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isApproved();
+    }
+
+    // Спільний список покупок
+    match /families/main/nutritionShopping/{itemId} {
+      allow read: if isApproved();
+
+      allow create: if isApproved()
+        && validShopping(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isApproved();
+    }
+
+    // Особисті завдання — тільки власник акаунта
+    match /users/{userId}/privateTasks/{taskId} {
+      allow read, write: if signedIn()
+        && request.auth.uid == userId;
+    }
+
+    // Особисті події — тільки власник акаунта
+    match /users/{userId}/privateEvents/{eventId} {
+      allow read, write: if signedIn()
+        && request.auth.uid == userId;
+    }
+
+    // Усі інші колекції закриті, поки для них не створено правила
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
 }
