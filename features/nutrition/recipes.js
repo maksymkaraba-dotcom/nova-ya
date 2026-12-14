@@ -1,7 +1,7 @@
 
 /**
  * Нова я — Сімейна книга рецептів
- * Спільні рецепти, фото, порції та перевірка продуктів.
+ * Спільні рецепти, фото, порції, запаси та покупки.
  */
 
 import {
@@ -10,7 +10,8 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
-  serverTimestamp
+  serverTimestamp,
+  updateDoc
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const FAMILY_ID = "main";
@@ -37,7 +38,141 @@ const normalize = value =>
   String(value || "")
     .toLocaleLowerCase("uk")
     .trim()
+    .replace(/ё/g, "е")
+    .replace(/і/g, "і")
+    .replace(/[.,]/g, "")
     .replace(/\s+/g, " ");
+
+const numberOf = value => {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(String(value).replace(",", ".").trim());
+  return Number.isFinite(n) ? n : null;
+};
+
+// Обережне зіставлення поширених форм назв продуктів.
+const aliases = {
+  "яйця": "яйце",
+  "яєць": "яйце",
+  "яйцем": "яйце",
+  "яйця курячі": "яйце",
+  "борошна": "борошно",
+  "борошном": "борошно",
+  "молока": "молоко",
+  "молоком": "молоко",
+  "картоплі": "картопля",
+  "картоплю": "картопля",
+  "цукру": "цукор",
+  "цукром": "цукор"
+};
+
+const canonicalName = value => {
+  const name = normalize(value);
+  return aliases[name] || name;
+};
+
+const unitInfo = value => {
+  const u = normalize(value).replace(/\s/g, "");
+
+  const units = {
+    "г": ["mass", 1, "г"],
+    "гр": ["mass", 1, "г"],
+    "грам": ["mass", 1, "г"],
+    "грамів": ["mass", 1, "г"],
+    "кг": ["mass", 1000, "г"],
+    "кілограм": ["mass", 1000, "г"],
+    "кілограмів": ["mass", 1000, "г"],
+
+    "мл": ["volume", 1, "мл"],
+    "мілілітр": ["volume", 1, "мл"],
+    "мілілітрів": ["volume", 1, "мл"],
+    "л": ["volume", 1000, "мл"],
+    "літр": ["volume", 1000, "мл"],
+    "літрів": ["volume", 1000, "мл"],
+
+    "шт": ["count", 1, "шт."],
+    "шт.": ["count", 1, "шт."],
+    "штук": ["count", 1, "шт."],
+    "штука": ["count", 1, "шт."],
+    "pcs": ["count", 1, "шт."],
+    "piece": ["count", 1, "шт."],
+    "pieces": ["count", 1, "шт."]
+  };
+
+  return units[u] || null;
+};
+
+const formatNumber = value =>
+  Number(value.toFixed(2)).toLocaleString("uk");
+
+function getStock(item, products) {
+  const required = numberOf(item.quantity);
+  const recipeUnit = normalize(item.unit);
+
+  if (required === null || required < 0 || !recipeUnit) {
+    return { status: "review" };
+  }
+
+  const matching = products.filter(product =>
+    canonicalName(product.name) === canonicalName(item.name)
+  );
+
+  if (!matching.length) {
+    return {
+      status: "missing",
+      shortage: required,
+      unit: item.unit
+    };
+  }
+
+  let total = 0;
+  let foundCompatible = false;
+  let uncertain = false;
+
+  const recipeInfo = unitInfo(recipeUnit);
+
+  for (const product of matching) {
+    const amount = numberOf(product.quantity);
+    const productUnit = normalize(product.unit);
+
+    if (amount === null || amount < 0 || !productUnit) {
+      uncertain = true;
+      continue;
+    }
+
+    const stockInfo = unitInfo(productUnit);
+
+    if (recipeInfo && stockInfo) {
+      if (recipeInfo[0] !== stockInfo[0]) {
+        uncertain = true;
+        continue;
+      }
+
+      total += amount * stockInfo[1] / recipeInfo[1];
+      foundCompatible = true;
+    } else if (recipeUnit === productUnit) {
+      total += amount;
+      foundCompatible = true;
+    } else {
+      uncertain = true;
+    }
+  }
+
+  if (!foundCompatible || uncertain) {
+    return {
+      status: "review",
+      available: foundCompatible ? total : null
+    };
+  }
+
+  const shortage = Math.max(0, required - total);
+
+  return {
+    status: shortage > 0 ? "shortage" : "enough",
+    available: total,
+    shortage,
+    unit: item.unit
+  };
+}
 
 export function mountRecipes(app, db, user) {
   if (!user?.uid) {
@@ -48,6 +183,7 @@ export function mountRecipes(app, db, user) {
   let recipes = [];
   let products = [];
   let selectedId = null;
+  let editingId = null;
   let servings = {};
   let stopped = false;
   let stopRecipes;
@@ -92,7 +228,6 @@ export function mountRecipes(app, db, user) {
     }
   }
 
-  // Стискаємо фото на телефоні перед збереженням.
   function compressPhoto(file) {
     return new Promise((resolve, reject) => {
       if (!file || !file.type.startsWith("image/")) {
@@ -176,25 +311,34 @@ export function mountRecipes(app, db, user) {
     if (stopped) return;
 
     const selected = recipes.find(r => r.id === selectedId);
+    const editing = recipes.find(r => r.id === editingId);
 
     app.innerHTML = `
       <div class="card">
-        <h3>📖 Додати рецепт</h3>
+        <h3>${editing ? "✏️ Редагувати рецепт" : "📖 Додати рецепт"}</h3>
 
         <form id="recipeForm">
           <label>Назва страви</label>
           <input name="name" maxlength="100"
-            placeholder="Наприклад, сирники" required>
+            placeholder="Наприклад, сирники"
+            value="${esc(editing?.name || "")}" required>
 
           <label>Фото готової страви</label>
-          <input name="photo" type="file"
-            accept="image/*">
+          <input name="photo" type="file" accept="image/*">
 
-          <div id="photoPreview"></div>
+          <div id="photoPreview">
+            ${
+              editing?.photo
+                ? `<img src="${editing.photo}" alt="Фото рецепта"
+                    style="width:100%;max-height:180px;object-fit:cover;border-radius:12px">`
+                : ""
+            }
+          </div>
 
           <label>Кількість порцій</label>
           <input name="servings" type="number"
-            min="1" max="100" value="2" required>
+            min="1" max="100"
+            value="${esc(editing?.servings || 2)}" required>
 
           <label>Інгредієнти</label>
           <p class="notice">
@@ -204,16 +348,24 @@ export function mountRecipes(app, db, user) {
 
           <textarea name="ingredients" rows="6"
             placeholder="Борошно | 200 | г&#10;Молоко | 250 | мл&#10;Яйця | 2 | шт."
-            required></textarea>
+            required>${esc(editing ? ingredientText(editing.ingredients) : "")}</textarea>
 
           <label>Приготування</label>
           <textarea name="steps" rows="6"
             placeholder="Підготувати інгредієнти&#10;Змішати&#10;Приготувати"
-            required></textarea>
+            required>${esc(editing?.steps || "")}</textarea>
 
           <button type="submit" id="saveRecipe">
-            Зберегти рецепт
+            ${editing ? "Зберегти зміни" : "Зберегти рецепт"}
           </button>
+
+          ${
+            editing
+              ? `<button type="button" class="secondary" data-cancel-edit>
+                   Скасувати редагування
+                 </button>`
+              : ""
+          }
         </form>
       </div>
 
@@ -258,17 +410,24 @@ export function mountRecipes(app, db, user) {
 
     const ingredients = recipe.ingredients || [];
 
-    const available = ingredients.filter(item =>
-      products.some(product =>
-        normalize(product.name) === normalize(item.name)
-      )
+    const stockResults = ingredients.map(item => {
+      const amount = numberOf(item.quantity);
+      const scaled = amount === null ? null : amount * ratio;
+      const stock = getStock(
+        { ...item, quantity: scaled === null ? "" : scaled },
+        products
+      );
+
+      return { item, scaled, stock };
+    });
+
+    const shortages = stockResults.filter(x =>
+      x.stock.status === "shortage"
     );
 
-    const missing = ingredients.filter(item =>
-      !products.some(product =>
-        normalize(product.name) === normalize(item.name)
-      )
-    );
+    const reviewCount = stockResults.filter(x =>
+      x.stock.status === "review"
+    ).length;
 
     return `
       <div class="card">
@@ -296,43 +455,55 @@ export function mountRecipes(app, db, user) {
             data-change="1">+</button>
         </div>
 
-        <h3>Інгредієнти</h3>
+        <h3>Інгредієнти та запаси</h3>
 
         ${
-          ingredients.map(item => {
-            const amount = Number(
-              String(item.quantity).replace(",", ".")
-            );
+          stockResults.map(({ item, scaled, stock }) => {
+            const amountText = scaled === null
+              ? "кількість не вказана"
+              : `${formatNumber(scaled)} ${esc(item.unit)}`;
 
-            const quantity = item.quantity !== "" &&
-              Number.isFinite(amount)
-                ? Number((amount * ratio).toFixed(2))
-                : item.quantity;
+            let status = "";
 
-            return `<p>• ${esc(item.name)} —
-              ${esc(quantity)} ${esc(item.unit)}</p>`;
+            if (stock.status === "enough") {
+              status = ` <span class="muted">✓ Достатньо (є ${formatNumber(stock.available)} ${esc(item.unit)})</span>`;
+            } else if (stock.status === "shortage") {
+              status = ` <span class="muted">⚠ Є ${formatNumber(stock.available)} ${esc(item.unit)}, докупити ${formatNumber(stock.shortage)} ${esc(item.unit)}</span>`;
+            } else if (stock.status === "missing") {
+              status = ` <span class="muted">🛒 Немає вдома, потрібно ${formatNumber(stock.shortage)} ${esc(item.unit)}</span>`;
+            } else {
+              status = ` <span class="muted">Потрібно перевірити кількість або одиниці</span>`;
+            }
+
+            return `<p>• ${esc(item.name)} — ${amountText}${status}</p>`;
           }).join("")
         }
 
         <h3>🏠 Продукти вдома</h3>
         <p class="muted">
-          Є вдома: ${available.length}.
-          Потрібно докупити: ${missing.length}.
+          Перевірка не змінює кількість продуктів у запасах.
         </p>
 
         ${
-          missing.length
+          reviewCount
+            ? `<p class="notice">⚠ ${reviewCount} інгредієнтів потребують перевірки кількості або одиниць.</p>`
+            : ""
+        }
+
+        ${
+          shortages.length
             ? `
-              ${missing.map(item =>
-                `<p>🛒 ${esc(item.name)}</p>`
+              <p>До покупок можна додати нестачу:</p>
+              ${shortages.map(({ item, stock }) =>
+                `<p>🛒 ${esc(item.name)} — ${formatNumber(stock.shortage)} ${esc(item.unit)}</p>`
               ).join("")}
 
               <button type="button"
                 data-add-missing="${esc(recipe.id)}">
-                Додати відсутні до покупок
+                Додати нестачу до покупок
               </button>
             `
-            : '<p class="notice">Усі інгредієнти є у списку продуктів!</p>'
+            : '<p class="notice">Немає розрахованої нестачі продуктів.</p>'
         }
 
         <h3>Приготування</h3>
@@ -349,10 +520,17 @@ export function mountRecipes(app, db, user) {
 
         ${
           recipe.ownerUid === user.uid
-            ? `<button type="button" class="danger"
+            ? `
+              <button type="button" class="secondary"
+                data-edit="${esc(recipe.id)}">
+                ✏️ Редагувати рецепт
+              </button>
+
+              <button type="button" class="danger"
                 data-delete="${esc(recipe.id)}">
                 Видалити рецепт
-              </button>`
+              </button>
+            `
             : ""
         }
 
@@ -372,10 +550,7 @@ export function mountRecipes(app, db, user) {
       const file = photoInput.files?.[0];
       const preview = app.querySelector("#photoPreview");
 
-      if (!file || !preview) {
-        if (preview) preview.innerHTML = "";
-        return;
-      }
+      if (!file || !preview) return;
 
       try {
         const photo = await compressPhoto(file);
@@ -421,33 +596,56 @@ export function mountRecipes(app, db, user) {
       try {
         let photo = "";
 
+        const oldRecipe = editingId
+          ? recipes.find(r => r.id === editingId)
+          : null;
+
         if (file) {
           photo = await compressPhoto(file);
+        } else if (oldRecipe) {
+          photo = oldRecipe.photo || "";
         }
 
-        await addDoc(recipesRef(db), {
+        const data = {
           name,
           photo,
           servings: recipeServings,
           ingredients,
           steps,
-          ownerUid: user.uid,
-          createdAt: serverTimestamp(),
           updatedAt: serverTimestamp()
-        });
+        };
 
-        form.reset();
-        alert("Рецепт збережено для всієї сім'ї!");
+        if (editingId) {
+          await updateDoc(
+            doc(recipesRef(db), editingId),
+            data
+          );
+
+          editingId = null;
+          alert("Зміни рецепта збережено!");
+        } else {
+          await addDoc(recipesRef(db), {
+            ...data,
+            ownerUid: user.uid,
+            createdAt: serverTimestamp()
+          });
+
+          alert("Рецепт збережено для всієї сім'ї!");
+        }
+
+        render();
       } catch (error) {
         console.error("Save recipe:", error);
         alert(
           "Не вдалося зберегти рецепт: " +
           (error.message || error)
         );
-      } finally {
+
         if (saveButton) {
           saveButton.disabled = false;
-          saveButton.textContent = "Зберегти рецепт";
+          saveButton.textContent = editingId
+            ? "Зберегти зміни"
+            : "Зберегти рецепт";
         }
       }
     };
@@ -457,6 +655,29 @@ export function mountRecipes(app, db, user) {
     app.querySelectorAll("[data-open]").forEach(button => {
       button.onclick = () => {
         selectedId = button.dataset.open;
+        editingId = null;
+        render();
+      };
+    });
+
+    app.querySelectorAll("[data-edit]").forEach(button => {
+      button.onclick = () => {
+        const recipe = recipes.find(r => r.id === button.dataset.edit);
+        if (!recipe || recipe.ownerUid !== user.uid) return;
+
+        editingId = recipe.id;
+        selectedId = recipe.id;
+        render();
+        app.querySelector("#recipeForm")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+      };
+    });
+
+    app.querySelectorAll("[data-cancel-edit]").forEach(button => {
+      button.onclick = () => {
+        editingId = null;
         render();
       };
     });
@@ -482,6 +703,7 @@ export function mountRecipes(app, db, user) {
     app.querySelectorAll("[data-close]").forEach(button => {
       button.onclick = () => {
         selectedId = null;
+        editingId = null;
         render();
       };
     });
@@ -498,6 +720,7 @@ export function mountRecipes(app, db, user) {
         try {
           await deleteDoc(doc(recipesRef(db), id));
           selectedId = null;
+          editingId = null;
         } catch (error) {
           alert("Не вдалося видалити: " + error.message);
         }
@@ -512,31 +735,57 @@ export function mountRecipes(app, db, user) {
 
         if (!recipe) return;
 
-        const missing = (recipe.ingredients || []).filter(item =>
-          !products.some(product =>
-            normalize(product.name) === normalize(item.name)
-          )
+        const original = Math.max(1, Number(recipe.servings) || 1);
+        const current = Math.max(
+          1, Number(servings[recipe.id]) || original
         );
+        const ratio = current / original;
 
-        if (!missing.length) {
-          alert("Усі інгредієнти вже є вдома!");
+        const shortages = (recipe.ingredients || [])
+          .map(item => {
+            const amount = numberOf(item.quantity);
+            if (amount === null || amount < 0) return null;
+
+            const scaled = amount * ratio;
+            const stock = getStock(
+              { ...item, quantity: scaled },
+              products
+            );
+
+            if (
+              stock.status !== "shortage" &&
+              stock.status !== "missing"
+            ) return null;
+
+            return {
+              name: item.name,
+              quantity: stock.shortage,
+              unit: item.unit
+            };
+          })
+          .filter(item =>
+            item &&
+            item.quantity > 0 &&
+            item.unit
+          );
+
+        if (!shortages.length) {
+          alert("Немає нестачі, яку можна точно розрахувати.");
           return;
         }
 
         if (!confirm(
-          `Додати до покупок ${missing.length} інгредієнтів?`
+          `Додати до покупок ${shortages.length} позицій із розрахованою нестачею?`
         )) return;
 
         button.disabled = true;
 
         try {
-          for (const item of missing) {
+          for (const item of shortages) {
             await addDoc(shoppingRef(db), {
               name: item.name,
-              quantity: Number(item.quantity) > 0
-                ? Number(item.quantity)
-                : 1,
-              unit: item.unit || "шт.",
+              quantity: Number(item.quantity.toFixed(2)),
+              unit: item.unit,
               category: "Інше",
               ownerUid: user.uid,
               createdAt: serverTimestamp(),
@@ -544,7 +793,7 @@ export function mountRecipes(app, db, user) {
             });
           }
 
-          alert("Відсутні інгредієнти додано до покупок!");
+          alert("Нестачу продуктів додано до покупок!");
         } catch (error) {
           alert("Помилка додавання: " + error.message);
         } finally {
@@ -562,5 +811,4 @@ export function mountRecipes(app, db, user) {
     if (stopProducts) stopProducts();
     app.innerHTML = "";
   };
-          }
-                     
+}
