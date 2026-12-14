@@ -5,7 +5,7 @@ import { onAuthStateChanged } from
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 import { mountProductsShopping } from "./products-shopping.js";
-import { mountRecipes } from "./recipes.js";
+import { mountRecipes } from "./recipes/index.js";
 
 const app = document.getElementById("app");
 
