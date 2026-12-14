@@ -127,11 +127,17 @@ export function mountProductsShopping(app, db, user) {
             </p>
           `).join("")}
           ${expired.map(p => `
-            <p class="notice">
-              ⚠️ «${esc(p.name)}» — дата минула.
-              Перевір продукт.
-            </p>
-          `).join("")}
+  <div class="task">
+    <div style="flex:1;min-width:0">
+      <b>⚠️ ${esc(p.name)}</b>
+      <p class="notice">Дата минула. Перевір продукт.</p>
+    </div>
+    <button type="button" class="danger"
+      data-discard-expired="${esc(p.id)}">
+      Викинути
+    </button>
+  </div>
+`).join("")}
         </div>
       ` : ""}
 
@@ -401,6 +407,22 @@ export function mountProductsShopping(app, db, user) {
         }
       };
     });
+    app.querySelectorAll("[data-discard-expired]").forEach(b => {
+  b.onclick = async () => {
+    const p = products.find(x => x.id === b.dataset.discardExpired);
+    if (!p) return;
+
+    if (!confirm(`Перевірено. Викинути продукт «${p.name}»?`)) return;
+
+    try {
+      await deleteDoc(
+        doc(db, "families", FAMILY_ID, "nutritionProducts", p.id)
+      );
+    } catch (err) {
+      alert("Не вдалося видалити: " + (err.message || err));
+    }
+  };
+});
   }
 
   function wireShopping() {
