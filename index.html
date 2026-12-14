@@ -109,31 +109,35 @@ form{margin-top:12px}
 const $=s=>document.querySelector(s);
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let tab='home',tasks=read('ny_tasks',[]),events=read('ny_events',[]),currentUser=null;
+let tab='home',tasks=[],events=[],currentUser=null,taskVisibility='private',eventVisibility='shared',dataReady=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setTab(t){tab=t;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));render();}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
-function addTask(v){if(!v.trim())return;tasks.push({id:Date.now(),text:v.trim(),done:false});write('ny_tasks',tasks);render();}
-function addEvent(title,date,type,person){if(!title.trim()||!date)return;events.push({id:Date.now(),title:title.trim(),date,type,person});write('ny_events',events);render();}
+function showSyncError(message){const el=$('#syncStatus');if(el)el.textContent=message;}
+function addTask(v){if(!v.trim())return; if(!window.novaAddTask){alert('Синхронізація ще підключається. Онови сторінку за хвилину.');return;}window.novaAddTask(v.trim(),taskVisibility).catch(e=>alert('Не вдалося зберегти справу: '+(e.message||e)));}
+function addEvent(title,date,type,person){if(!title.trim()||!date)return;if(!window.novaAddEvent){alert('Синхронізація ще підключається. Онови сторінку за хвилину.');return;}window.novaAddEvent({title:title.trim(),date,type,person:person.trim()},eventVisibility).catch(e=>alert('Не вдалося зберегти подію: '+(e.message||e)));}
+window.novaApplyData=(newTasks,newEvents)=>{tasks=newTasks;events=newEvents;dataReady=true;if($('#app'))render();};
 function render(){
  const app=$('#app');
  if(tab==='home'){
   app.innerHTML=`<section class="hero"><div class="kicker">ТВОЯ СІМ'Я · ТВОЇ ПЛАНИ</div><h2>Привіт! ❤️</h2><p class="muted">Маленькими кроками до кращого життя.</p><div class="row"><div class="card"><b>${tasks.filter(x=>!x.done).length}</b><div class="muted">Незавершені справи</div></div><div class="card"><b>${events.length}</b><div class="muted">Заплановані події</div></div></div></section><h2>Твої розділи</h2><div class="grid">${[['✓','Мій день','Справи та розпорядок','day'],['▦','Сімейний календар','Свята, лікарі, зустрічі','calendar'],['♡','Харчування','Їжа та рецепти','food'],['☻','Профіль і сім’я','Налаштування та приватність','profile']].map(x=>`<div class="card tile" data-go="${x[3]}"><span class="emoji">${x[0]}</span><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div>`;
   app.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>setTab(x.dataset.go));
  }else if(tab==='day'){
-  app.innerHTML=`<h2>Мій день</h2><p class="muted">Записуй справи й відмічай виконане.</p><form id="taskform"><label>Нова справа</label><div class="row"><input id="tasktext" placeholder="Наприклад, купити продукти" required><button>Додати</button></div></form><div class="card">${tasks.length?tasks.map(t=>`<div class="task ${t.done?'done':''}"><input type="checkbox" data-check="${t.id}" ${t.done?'checked':''}><span style="flex:1">${esc(t.text)}</span><button class="secondary" data-del="${t.id}">×</button></div>`).join(''):'<p class="muted">Поки немає справ. Додай першу!</p>'}</div><p class="notice">Наразі справи зберігаються локально на цьому пристрої. Синхронізацію між членами сім’ї підключимо окремим етапом.</p>`;
+  app.innerHTML=`<h2>Мій день</h2><p class="muted">Особисті справи бачиш тільки ти. Спільні справи доступні всій сім'ї.</p><form id="taskform"><label>Нова справа</label><div class="row"><input id="tasktext" placeholder="Наприклад, купити продукти" required><button>Додати</button></div><label>Кому буде видно?</label><select id="taskVisibility"><option value="private">Тільки я</option><option value="shared">Уся сім’я</option></select></form><p id="syncStatus" class="notice">${dataReady?'Синхронізація активна.':'Завантажуємо справи…'}</p><div class="card">${tasks.length?tasks.map(t=>`<div class="task ${t.done?'done':''}"><input type="checkbox" data-check="${esc(t.id)}" data-scope="${t.visibility}" ${t.done?'checked':''}><span style="flex:1">${esc(t.text)}</span><span class="pill">${t.visibility==='shared'?'Сім’я':'Тільки я'}</span><button class="secondary" data-del="${esc(t.id)}" data-scope="${t.visibility}">×</button></div>`).join(''):'<p class="muted">Поки немає справ. Додай першу!</p>'}</div>`;
+  $('#taskVisibility').value=taskVisibility;$('#taskVisibility').onchange=e=>taskVisibility=e.target.value;
   $('#taskform').onsubmit=e=>{e.preventDefault();addTask($('#tasktext').value);};
-  app.querySelectorAll('[data-check]').forEach(x=>x.onchange=()=>{tasks=tasks.map(t=>t.id==x.dataset.check?{...t,done:x.checked}:t);write('ny_tasks',tasks);render();});
-  app.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{tasks=tasks.filter(t=>t.id!=x.dataset.del);write('ny_tasks',tasks);render();});
+  app.querySelectorAll('[data-check]').forEach(x=>x.onchange=()=>window.novaUpdateTask(x.dataset.check,x.dataset.scope,{done:x.checked}).catch(e=>alert('Не вдалося оновити справу: '+e.message)));
+  app.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{if(confirm('Видалити цю справу?'))window.novaDeleteTask(x.dataset.del,x.dataset.scope).catch(e=>alert('Не вдалося видалити: '+e.message));});
  }else if(tab==='calendar'){
   const now=new Date(),year=now.getFullYear(),month=now.getMonth(),first=(new Date(year,month,1).getDay()+6)%7,count=new Date(year,month+1,0).getDate(),monthName=new Intl.DateTimeFormat('uk',{month:'long',year:'numeric'}).format(now),cells=Array(first).fill(' ').concat(Array.from({length:count},(_,i)=>i+1));
-  app.innerHTML=`<h2>Сімейний календар</h2><p class="muted">${monthName}</p><div class="card"><div class="days">${['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(x=>`<div class="muted">${x}</div>`).join('')}${cells.map(d=>`<div class="day ${d===now.getDate()?'today':''} ${events.some(e=>new Date(e.date+'T00:00:00').getDate()===d&&new Date(e.date+'T00:00:00').getMonth()===month)?'has':''}">${d}</div>`).join('')}</div></div><div class="card"><h3>Додати подію</h3><form id="eventform"><label>Назва події</label><input id="etitle" placeholder="Наприклад, прийом у лікаря" required><div class="row"><div><label>Дата</label><input id="edate" type="date" required></div><div><label>Тип</label><select id="etype"><option>Зустріч</option><option>Лікар</option><option>Свято</option><option>Школа</option><option>Поїздка</option><option>Інше</option></select></div></div><label>Для кого (необов'язково)</label><input id="eperson" placeholder="Уся сім'я / Оксана / Юра / Джек"><button>Зберегти подію</button></form></div><h3>Майбутні події</h3>${events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<div class="event"><b>${esc(e.title)}</b><div class="muted">${new Date(e.date+'T00:00:00').toLocaleDateString('uk')} · ${esc(e.type)} ${e.person?'· '+esc(e.person):''}</div><button class="secondary" data-evdel="${e.id}">Видалити</button></div>`).join('')||'<p class="muted">Подій ще немає.</p>'}<p class="notice">Наразі календар локальний на цьому пристрої. Спільну синхронізацію ще потрібно підключити.</p>`;
+  app.innerHTML=`<h2>Сімейний календар</h2><p class="muted">${monthName}</p><div class="card"><div class="days">${['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(x=>`<div class="muted">${x}</div>`).join('')}${cells.map(d=>`<div class="day ${d===now.getDate()?'today':''} ${events.some(e=>{const dt=new Date(e.date+'T00:00:00');return dt.getDate()===d&&dt.getMonth()===month&&dt.getFullYear()===year;})?'has':''}">${d}</div>`).join('')}</div></div><div class="card"><h3>Додати подію</h3><form id="eventform"><label>Назва події</label><input id="etitle" placeholder="Наприклад, прийом у лікаря" required><div class="row"><div><label>Дата</label><input id="edate" type="date" required></div><div><label>Тип</label><select id="etype"><option>Зустріч</option><option>Лікар</option><option>Свято</option><option>Школа</option><option>Поїздка</option><option>Інше</option></select></div></div><label>Для кого (необов'язково)</label><input id="eperson" placeholder="Уся сім'я / Оксана / Юра / Джек"><label>Видимість</label><select id="eventVisibility"><option value="shared">Уся сім’я</option><option value="private">Тільки я</option></select><button>Зберегти подію</button></form></div><h3>Майбутні події</h3>${events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<div class="event"><b>${esc(e.title)}</b><div class="muted">${new Date(e.date+'T00:00:00').toLocaleDateString('uk')} · ${esc(e.type)} ${e.person?'· '+esc(e.person):''}</div><div class="row"><span class="pill">${e.visibility==='shared'?'Сім’я':'Тільки я'}</span><button class="secondary" data-evdel="${esc(e.id)}" data-scope="${e.visibility}">Видалити</button></div></div>`).join('')||'<p class="muted">Подій ще немає.</p>'}<p class="notice">Зміни календаря синхронізуються між схваленими членами сім’ї.</p>`;
+  $('#eventVisibility').value=eventVisibility;$('#eventVisibility').onchange=e=>eventVisibility=e.target.value;
   $('#eventform').onsubmit=e=>{e.preventDefault();addEvent($('#etitle').value,$('#edate').value,$('#etype').value,$('#eperson').value);};
-  app.querySelectorAll('[data-evdel]').forEach(x=>x.onclick=()=>{events=events.filter(e=>e.id!=x.dataset.evdel);write('ny_events',events);render();});
+  app.querySelectorAll('[data-evdel]').forEach(x=>x.onclick=()=>{if(confirm('Видалити цю подію?'))window.novaDeleteEvent(x.dataset.evdel,x.dataset.scope).catch(e=>alert('Не вдалося видалити: '+e.message));});
  }else if(tab==='food'){
   app.innerHTML=`<h2>Харчування</h2><div class="card"><div style="font-size:28px">🥗</div><h3>Щоденник харчування</h3><p class="muted">Сніданок, обід, вечеря, перекуси, калорії та макронутрієнти будуть додані на наступному етапі.</p><span class="pill">У розробці</span></div><div class="card"><h3>Фото їжі</h3><p class="muted">Планується вибір фото з галереї та оцінка порції й калорій із підтвердженням.</p></div>`;
  }else{
-  app.innerHTML=`<h2>Профіль і сім’я</h2><div class="card"><h3>Особистий профіль</h3><p class="muted">Анкета, цілі, заміри та приватні записи будуть додані окремо.</p></div><div class="card"><h3>Сімейний доступ</h3><p class="muted">Увійшла як: ${esc(currentUser?.email||'')}</p><p class="small">Особисті дані не повинні бути спільними за замовчуванням. Синхронізацію та розмежування доступу налаштуємо окремо.</p></div><div class="card"><h3>Приватність</h3><p class="muted">Зовнішні сповіщення з особистими даними не надсилаються.</p></div>${currentUser?.uid===window.NOVA_OWNER_UID?'<div class="card"><h3>Заявки на доступ</h3><div id="requestsBox">Завантаження…</div></div>':''}<button class="secondary" id="logoutButton">Вийти з акаунта</button>`;
+  app.innerHTML=`<h2>Профіль і сім’я</h2><div class="card"><h3>Особистий профіль</h3><p class="muted">Анкета, цілі, заміри та приватні записи будуть додані окремо.</p></div><div class="card"><h3>Сімейний доступ</h3><p class="muted">Увійшла як: ${esc(currentUser?.email||'')}</p><p class="small">Особисті дані кожного користувача залишаються приватними. Сімейні справи та події доступні схваленим учасникам.</p></div><div class="card"><h3>Приватність</h3><p class="muted">Зовнішні сповіщення з особистими даними не надсилаються.</p></div>${currentUser?.uid===window.NOVA_OWNER_UID?'<div class="card"><h3>Заявки на доступ</h3><div id="requestsBox">Завантаження…</div></div>':''}<button class="secondary" id="logoutButton">Вийти з акаунта</button>`;
   $('#logoutButton').onclick=async()=>{await window.novaSignOut();};
   if(currentUser?.uid===window.NOVA_OWNER_UID)window.novaLoadRequests();
  }
@@ -143,114 +147,59 @@ function render(){
 <script type="module">
 import {auth,db} from "./firebase.js";
 import {createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {doc,getDoc,setDoc,serverTimestamp,collection,getDocs,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {doc,getDoc,setDoc,serverTimestamp,collection,getDocs,updateDoc,deleteDoc,addDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const OWNER_UID="zCRb8IPI2MSkdNM6f6EEZXGUbC82";
 const gate=document.getElementById("authGate"),nav=document.getElementById("mainNav");
 const loginForm=document.getElementById("loginForm"),registerForm=document.getElementById("registerForm"),message=document.getElementById("authMessage");
 const loginButton=document.getElementById("loginButton"),registerButton=document.getElementById("registerButton");
-let authReady=false;
+let stopTasksShared=null,stopTasksPrivate=null,stopEventsShared=null,stopEventsPrivate=null;
+window.NOVA_OWNER_UID=OWNER_UID;
+window.novaSignOut=()=>signOut(auth);
+window.novaLoadRequests=loadRequests;
 
-// Зв'язок між основним інтерфейсом і Firebase-модулем.
-window.NOVA_OWNER_UID = OWNER_UID;
-window.novaSignOut = () => signOut(auth);
-window.novaLoadRequests = loadRequests;
-
-function switchAuth(mode){
- const isLogin=mode==="login";
- loginForm.classList.toggle("hidden",!isLogin);
- registerForm.classList.toggle("hidden",isLogin);
- document.getElementById("showLogin").className=isLogin?"selected":"notSelected";
- document.getElementById("showRegister").className=isLogin?"notSelected":"selected";
- message.textContent="";
-}
+function stopDataListeners(){[stopTasksShared,stopTasksPrivate,stopEventsShared,stopEventsPrivate].forEach(fn=>{if(fn)fn();});stopTasksShared=stopTasksPrivate=stopEventsShared=stopEventsPrivate=null;}
+function switchAuth(mode){const isLogin=mode==="login";loginForm.classList.toggle("hidden",!isLogin);registerForm.classList.toggle("hidden",isLogin);document.getElementById("showLogin").className=isLogin?"selected":"notSelected";document.getElementById("showRegister").className=isLogin?"notSelected":"selected";message.textContent="";}
 document.getElementById("showLogin").onclick=()=>switchAuth("login");
 document.getElementById("showRegister").onclick=()=>switchAuth("register");
-
-loginForm.addEventListener("submit",async e=>{
- e.preventDefault();message.textContent="Перевіряємо вхід…";loginButton.disabled=true;
- try{
-  await signInWithEmailAndPassword(auth,document.getElementById("loginEmail").value.trim(),document.getElementById("loginPassword").value);
-  message.textContent="Вхід успішний. Перевіряємо дозвіл…";
- }catch(err){message.textContent=authError(err);}
- finally{loginButton.disabled=false;}
-});
-
-registerForm.addEventListener("submit",async e=>{
- e.preventDefault();message.textContent="Створюємо акаунт і надсилаємо заявку…";registerButton.disabled=true;
- let createdUser=null;
- try{
-  const name=document.getElementById("registerName").value.trim();
-  const email=document.getElementById("registerEmail").value.trim();
-  const password=document.getElementById("registerPassword").value;
-  const result=await createUserWithEmailAndPassword(auth,email,password);
-  createdUser=result.user;
-  await setDoc(doc(db,"joinRequests",createdUser.uid),{uid:createdUser.uid,name,email,status:"pending",createdAt:serverTimestamp()});
-  await signOut(auth);
-  switchAuth("login");
-  message.textContent="Заявку надіслано! Тепер дочекайся підтвердження власниці й увійди знову.";
-  document.getElementById("loginEmail").value=email;
- }catch(err){
-  if(createdUser){try{await signOut(auth);}catch{}}
-  message.textContent=authError(err);
- }finally{registerButton.disabled=false;}
-});
-
-function authError(err){
- const code=err?.code||"";
- if(code==="auth/email-already-in-use")return "Ця електронна пошта вже зареєстрована. Спробуй увійти.";
- if(code==="auth/weak-password")return "Пароль має містити щонайменше 6 символів.";
- if(code==="auth/invalid-email")return "Перевір адресу електронної пошти.";
- if(code==="auth/invalid-credential"||code==="auth/wrong-password"||code==="auth/user-not-found")return "Неправильна пошта або пароль.";
- if(code==="permission-denied")return "Firebase не дозволив цю дію. Перевір опубліковані правила Firestore.";
- return err?.message||"Сталася помилка. Спробуй ще раз.";
-}
-
-async function loadRequests(){
- const box=document.getElementById("requestsBox");if(!box)return;
- try{
-  const snap=await getDocs(collection(db,"joinRequests"));
-  const pending=snap.docs.filter(d=>d.data().status==="pending");
-  if(!pending.length){box.innerHTML='<p class="muted">Нових заявок немає.</p>';return;}
-  box.innerHTML=pending.map(d=>{const x=d.data();return `<div class="request"><b>${escapeHtml(x.name||"Без імені")}</b><div class="small">${escapeHtml(x.email||"")}</div><div class="row" style="margin-top:8px"><button data-approve="${d.id}">Підтвердити</button><button class="danger" data-reject="${d.id}">Відхилити</button></div></div>`;}).join("");
-  box.querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>approveRequest(b.dataset.approve));
-  box.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>rejectRequest(b.dataset.reject));
- }catch(err){box.innerHTML='<p class="muted">Не вдалося завантажити заявки. Перевір правила Firestore та права власника.</p>';}
-}
+loginForm.addEventListener("submit",async e=>{e.preventDefault();message.textContent="Перевіряємо вхід…";loginButton.disabled=true;try{await signInWithEmailAndPassword(auth,document.getElementById("loginEmail").value.trim(),document.getElementById("loginPassword").value);message.textContent="Вхід успішний. Перевіряємо дозвіл…";}catch(err){message.textContent=authError(err);}finally{loginButton.disabled=false;}});
+registerForm.addEventListener("submit",async e=>{e.preventDefault();message.textContent="Створюємо акаунт і надсилаємо заявку…";registerButton.disabled=true;let createdUser=null;try{const name=document.getElementById("registerName").value.trim(),email=document.getElementById("registerEmail").value.trim(),password=document.getElementById("registerPassword").value;const result=await createUserWithEmailAndPassword(auth,email,password);createdUser=result.user;await setDoc(doc(db,"joinRequests",createdUser.uid),{uid:createdUser.uid,name,email,status:"pending",createdAt:serverTimestamp()});await signOut(auth);switchAuth("login");message.textContent="Заявку надіслано! Тепер дочекайся підтвердження власниці й увійди знову.";document.getElementById("loginEmail").value=email;}catch(err){if(createdUser){try{await signOut(auth);}catch{}}message.textContent=authError(err);}finally{registerButton.disabled=false;}});
+function authError(err){const code=err?.code||"";if(code==="auth/email-already-in-use")return"Ця електронна пошта вже зареєстрована. Спробуй увійти.";if(code==="auth/weak-password")return"Пароль має містити щонайменше 6 символів.";if(code==="auth/invalid-email")return"Перевір адресу електронної пошти.";if(code==="auth/invalid-credential"||code==="auth/wrong-password"||code==="auth/user-not-found")return"Неправильна пошта або пароль.";if(code==="permission-denied")return"Firebase не дозволив цю дію. Перевір опубліковані правила Firestore.";return err?.message||"Сталася помилка. Спробуй ще раз.";}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function approveRequest(uid){
- try{
-  const ref=doc(db,"joinRequests",uid),snap=await getDoc(ref);
-  if(!snap.exists())throw new Error("Заявку не знайдено.");
-  const data=snap.data();
-  await setDoc(doc(db,"allowedUsers",uid),{active:true,name:data.name||"",email:data.email||"",approvedAt:serverTimestamp()});
-  await updateDoc(ref,{status:"approved"});
-  await loadRequests();
- }catch(err){alert("Не вдалося підтвердити: "+(err.message||err));}
+async function loadRequests(){const box=document.getElementById("requestsBox");if(!box)return;try{const snap=await getDocs(collection(db,"joinRequests"));const pending=snap.docs.filter(d=>d.data().status==="pending");if(!pending.length){box.innerHTML='<p class="muted">Нових заявок немає.</p>';return;}box.innerHTML=pending.map(d=>{const x=d.data();return`<div class="request"><b>${escapeHtml(x.name||"Без імені")}</b><div class="small">${escapeHtml(x.email||"")}</div><div class="row" style="margin-top:8px"><button data-approve="${d.id}">Підтвердити</button><button class="danger" data-reject="${d.id}">Відхилити</button></div></div>`;}).join("");box.querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>approveRequest(b.dataset.approve));box.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>rejectRequest(b.dataset.reject));}catch(err){box.innerHTML='<p class="muted">Не вдалося завантажити заявки. Перевір правила Firestore та права власника.</p>';}}
+async function approveRequest(uid){try{const ref=doc(db,"joinRequests",uid),snap=await getDoc(ref);if(!snap.exists())throw new Error("Заявку не знайдено.");const data=snap.data();await setDoc(doc(db,"allowedUsers",uid),{active:true,name:data.name||"",email:data.email||"",approvedAt:serverTimestamp()});await updateDoc(ref,{status:"approved"});await loadRequests();}catch(err){alert("Не вдалося підтвердити: "+(err.message||err));}}
+async function rejectRequest(uid){try{await updateDoc(doc(db,"joinRequests",uid),{status:"rejected"});await loadRequests();}catch(err){alert("Не вдалося відхилити: "+(err.message||err));}}
+
+function listenToUserData(user){
+ stopDataListeners();
+ const uid=user.uid, sharedTasks=[],privateTasks=[],sharedEvents=[],privateEvents=[];
+ const publish=()=>window.novaApplyData([...sharedTasks,...privateTasks],[...sharedEvents,...privateEvents]);
+ const taskSharedRef=collection(db,"families","main","tasks");
+ const taskPrivateRef=collection(db,"users",uid,"privateTasks");
+ const eventSharedRef=collection(db,"families","main","events");
+ const eventPrivateRef=collection(db,"users",uid,"privateEvents");
+ const onError=err=>{console.error("Firestore sync:",err);const status=document.getElementById('syncStatus');if(status)status.textContent="Помилка синхронізації. Перевір інтернет і правила Firebase.";};
+ stopTasksShared=onSnapshot(taskSharedRef,snap=>{sharedTasks.splice(0,sharedTasks.length,...snap.docs.map(d=>({...d.data(),id:d.id,visibility:"shared"})));publish();},onError);
+ stopTasksPrivate=onSnapshot(taskPrivateRef,snap=>{privateTasks.splice(0,privateTasks.length,...snap.docs.map(d=>({...d.data(),id:d.id,visibility:"private"})));publish();},onError);
+ stopEventsShared=onSnapshot(eventSharedRef,snap=>{sharedEvents.splice(0,sharedEvents.length,...snap.docs.map(d=>({...d.data(),id:d.id,visibility:"shared"})));publish();},onError);
+ stopEventsPrivate=onSnapshot(eventPrivateRef,snap=>{privateEvents.splice(0,privateEvents.length,...snap.docs.map(d=>({...d.data(),id:d.id,visibility:"private"})));publish();},onError);
 }
-async function rejectRequest(uid){
- try{await updateDoc(doc(db,"joinRequests",uid),{status:"rejected"});await loadRequests();}
- catch(err){alert("Не вдалося відхилити заявку: "+(err.message||err));}
-}
+window.novaAddTask=async(text,visibility)=>{const user=auth.currentUser;if(!user)throw new Error("Потрібно увійти знову.");const shared=visibility==="shared",ref=shared?collection(db,"families","main","tasks"):collection(db,"users",user.uid,"privateTasks");const payload={text,done:false,ownerUid:user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};if(!shared)payload.migratedFromLocal=false;await addDoc(ref,payload);};
+window.novaUpdateTask=async(id,visibility,changes)=>{const user=auth.currentUser;if(!user)throw new Error("Немає активного акаунта.");const ref=visibility==="shared"?doc(db,"families","main","tasks",id):doc(db,"users",user.uid,"privateTasks",id);await updateDoc(ref,{...changes,updatedAt:serverTimestamp()});};
+window.novaDeleteTask=async(id,visibility)=>{const user=auth.currentUser;if(!user)throw new Error("Немає активного акаунта.");const ref=visibility==="shared"?doc(db,"families","main","tasks",id):doc(db,"users",user.uid,"privateTasks",id);await deleteDoc(ref);};
+window.novaAddEvent=async(event,visibility)=>{const user=auth.currentUser;if(!user)throw new Error("Потрібно увійти знову.");const shared=visibility==="shared",ref=shared?collection(db,"families","main","events"):collection(db,"users",user.uid,"privateEvents");const payload={...event,ownerUid:user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};if(!shared)payload.migratedFromLocal=false;await addDoc(ref,payload);};
+window.novaDeleteEvent=async(id,visibility)=>{const user=auth.currentUser;if(!user)throw new Error("Немає активного акаунта.");const ref=visibility==="shared"?doc(db,"families","main","events",id):doc(db,"users",user.uid,"privateEvents",id);await deleteDoc(ref);};
+
+async function migrateLegacyData(user){if(user.uid!==OWNER_UID)return;const key="ny_migrated_to_firestore_owner";if(localStorage.getItem(key)==="yes")return;const oldTasks=(()=>{try{return JSON.parse(localStorage.getItem("ny_tasks")||"[]")}catch{return[]}})();const oldEvents=(()=>{try{return JSON.parse(localStorage.getItem("ny_events")||"[]")}catch{return[]}})();try{for(let i=0;i<oldTasks.length;i++){const t=oldTasks[i];if(!t||!t.text)continue;const id="legacy_"+String(t.id??i).replace(/[^a-zA-Z0-9_-]/g,"_");const ref=doc(db,"users",user.uid,"privateTasks",id);if(!(await getDoc(ref)).exists())await setDoc(ref,{text:String(t.text),done:!!t.done,ownerUid:user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),migratedFromLocal:true});}for(let i=0;i<oldEvents.length;i++){const e=oldEvents[i];if(!e||!e.title||!e.date)continue;const id="legacy_"+String(e.id??i).replace(/[^a-zA-Z0-9_-]/g,"_");const ref=doc(db,"users",user.uid,"privateEvents",id);if(!(await getDoc(ref)).exists())await setDoc(ref,{title:String(e.title),date:String(e.date),type:String(e.type||"Інше"),person:String(e.person||""),ownerUid:user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),migratedFromLocal:true});}localStorage.setItem(key,"yes");}catch(err){console.error("Міграція старих записів не завершена:",err);message.textContent="Старі записи не вдалося повністю перенести. Не видаляй дані браузера; старі дані залишаються на цьому пристрої.";}}
 
 onAuthStateChanged(auth,async user=>{
- if(!user){currentUser=null;gate.style.display="flex";nav.classList.add("hidden");return;}
- try{
-  const permission=await getDoc(doc(db,"allowedUsers",user.uid));
-  if(permission.exists()&&permission.data().active===true){
-   currentUser=user;gate.style.display="none";nav.classList.remove("hidden");render();
-  }else{
-   await signOut(auth);currentUser=null;gate.style.display="flex";nav.classList.add("hidden");
-   message.textContent="Твоя заявка ще очікує підтвердження власницею. Після схвалення зможеш увійти.";
-  }
- }catch(err){
-  await signOut(auth);currentUser=null;gate.style.display="flex";nav.classList.add("hidden");
-  message.textContent="Не вдалося перевірити доступ. Перевір з’єднання та правила Firestore.";
- }
+ stopDataListeners();
+ if(!user){currentUser=null;window.novaApplyData([],[]);gate.style.display="flex";nav.classList.add("hidden");return;}
+ try{const permission=await getDoc(doc(db,"allowedUsers",user.uid));if(permission.exists()&&permission.data().active===true){currentUser=user;gate.style.display="none";nav.classList.remove("hidden");listenToUserData(user);await migrateLegacyData(user);}else{await signOut(auth);currentUser=null;gate.style.display="flex";nav.classList.add("hidden");message.textContent="Твоя заявка ще очікує підтвердження власницею. Після схвалення зможеш увійти.";}}catch(err){console.error(err);await signOut(auth);currentUser=null;gate.style.display="flex";nav.classList.add("hidden");message.textContent="Не вдалося перевірити доступ. Перевір з’єднання та правила Firestore.";}
 });
 </script>
 <script>
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=2').catch(()=>{});
 </script>
 </body>
 </html>
