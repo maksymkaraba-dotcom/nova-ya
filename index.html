@@ -198,6 +198,7 @@ onAuthStateChanged(auth,async user=>{
  try{const permission=await getDoc(doc(db,"allowedUsers",user.uid));if(permission.exists()&&permission.data().active===true){currentUser=user;gate.style.display="none";nav.classList.remove("hidden");listenToUserData(user);await migrateLegacyData(user);}else{await signOut(auth);currentUser=null;gate.style.display="flex";nav.classList.add("hidden");message.textContent="Твоя заявка ще очікує підтвердження власницею. Після схвалення зможеш увійти.";}}catch(err){console.error(err);await signOut(auth);currentUser=null;gate.style.display="flex";nav.classList.add("hidden");message.textContent="Не вдалося перевірити доступ. Перевір з’єднання та правила Firestore.";}
 });
 </script>
+  <script type="module" src="./features/nutrition/nutrition-start.js"></script>
 <script>
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=2').catch(()=>{});
 </script>
