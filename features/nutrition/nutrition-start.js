@@ -17,46 +17,70 @@ const sections = [
   {
     id: "products",
     title: "Продукти вдома",
-    icon: "🏠",
     available: true
   },
   {
     id: "add-product",
     title: "Додати продукт",
-    icon: "➕",
     available: true
   },
   {
     id: "shopping",
     title: "Список покупок",
-    icon: "🛒",
     available: true
   },
   {
     id: "recipes",
     title: "Книга рецептів",
-    icon: "📖",
     available: true
   },
   {
     id: "daily",
     title: "Щоденне харчування",
-    icon: "🍽️",
     available: false
   },
   {
     id: "leftovers",
     title: "Залишки готової їжі",
-    icon: "🥡",
     available: false
   },
   {
     id: "expiring",
     title: "Продукти, які скоро закінчаться",
-    icon: "⏳",
     available: false
   }
 ];
+
+const cardContent = {
+  products: {
+    image: "🧺",
+    description: "Усі продукти, які є у твоєму домі"
+  },
+  "add-product": {
+    image: "🥕",
+    description: "Додай нові продукти до запасів"
+  },
+  shopping: {
+    image: "🛒",
+    description: "Усе, що потрібно придбати"
+  },
+  recipes: {
+    image: "📖",
+    description: "Твої улюблені страви та ідеї"
+  },
+  daily: {
+    image: "🍲",
+    description: "Сніданки, обіди та вечері"
+  },
+  leftovers: {
+    image: "🥡",
+    description: "Збережи готову їжу"
+  },
+  expiring: {
+    image: "⏳",
+    description: "Не дай продуктам зіпсуватися"
+  }
+};
 
 function isFoodTabActive() {
   return document
@@ -77,36 +101,202 @@ function showMenu() {
   currentSection = null;
 
   app.innerHTML = `
-    <div class="card">
-      <h2>🍽️ Харчування</h2>
-      <p>Оберіть потрібний розділ</p>
+    <style>
+      .nutrition-home {
+        padding: 4px 0 24px;
+      }
 
-      <div class="grid" style="
-        display:grid;
-        grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
-        gap:10px;
-      ">
-        ${sections.map(section => `
-          <button
-            type="button"
-            data-section="${section.id}"
-            ${section.available ? "" : "disabled"}
-            class="${section.available ? "" : "secondary"}"
-            style="
-              min-height:90px;
-              white-space:normal;
-              line-height:1.4;
-              opacity:${section.available ? "1" : "0.55"};
-            "
-          >
-            <span style="font-size:24px">
-              ${section.icon}
-            </span>
-            <br>
-            ${section.title}
-            ${section.available ? "" : "<br><small>Скоро</small>"}
-          </button>
-        `).join("")}
+      .nutrition-home-heading {
+        padding: 8px 4px 18px;
+      }
+
+      .nutrition-home-heading h2 {
+        font-size: 25px;
+        margin: 0 0 7px;
+        letter-spacing: -.5px;
+      }
+
+      .nutrition-home-heading p {
+        margin: 0;
+        opacity: .7;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .nutrition-card-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 13px;
+      }
+
+      .nutrition-menu-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        text-align: left;
+        padding: 10px;
+        min-width: 0;
+        min-height: 184px;
+        border: 1px solid rgba(201, 177, 255, .17);
+        border-radius: 20px;
+        background: linear-gradient(
+          145deg,
+          #302a40,
+          #211e2d
+        );
+        color: #f7f2ff;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform .15s ease;
+      }
+
+      .nutrition-menu-card:active {
+        transform: scale(.97);
+      }
+
+      .nutrition-card-art {
+        height: 112px;
+        width: 100%;
+        border-radius: 15px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(
+          135deg,
+          #514466,
+          #393047
+        );
+        margin-bottom: 11px;
+      }
+
+      .nutrition-card-art::before,
+      .nutrition-card-art::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255,255,255,.07);
+      }
+
+      .nutrition-card-art::before {
+        width: 100px;
+        height: 100px;
+        top: -38px;
+        right: -20px;
+      }
+
+      .nutrition-card-art::after {
+        width: 70px;
+        height: 70px;
+        bottom: -30px;
+        left: -12px;
+      }
+
+      .nutrition-card-emoji {
+        position: relative;
+        z-index: 1;
+        font-size: 58px;
+        line-height: 1;
+        filter: drop-shadow(0 5px 5px rgba(0,0,0,.2));
+      }
+
+      .nutrition-card-title {
+        font-size: 15px;
+        line-height: 1.3;
+        font-weight: 700;
+        margin: 0 2px 5px;
+      }
+
+      .nutrition-card-description {
+        font-size: 11px;
+        line-height: 1.4;
+        opacity: .7;
+        margin: 0 2px;
+      }
+
+      .nutrition-menu-card:disabled {
+        opacity: .48;
+        filter: saturate(.65);
+        cursor: default;
+      }
+
+      .nutrition-card-soon {
+        position: absolute;
+        top: 17px;
+        right: 17px;
+        z-index: 2;
+        font-size: 10px;
+        padding: 4px 8px;
+        border-radius: 20px;
+        background: rgba(20,18,28,.72);
+        color: #e5d8ff;
+      }
+
+      @media (max-width: 350px) {
+        .nutrition-card-grid {
+          gap: 9px;
+        }
+
+        .nutrition-menu-card {
+          padding: 8px;
+          min-height: 166px;
+        }
+
+        .nutrition-card-art {
+          height: 96px;
+        }
+
+        .nutrition-card-emoji {
+          font-size: 50px;
+        }
+
+        .nutrition-card-title {
+          font-size: 13px;
+        }
+      }
+    </style>
+
+    <div class="nutrition-home">
+      <div class="nutrition-home-heading">
+        <h2>🍽️ Харчування</h2>
+        <p>Усе для смачних сімейних днів</p>
+      </div>
+
+      <div class="nutrition-card-grid">
+        ${sections.map(section => {
+          const content = cardContent[section.id];
+
+          return `
+            <button
+              type="button"
+              class="nutrition-menu-card"
+              data-section="${section.id}"
+              ${section.available ? "" : "disabled"}
+            >
+              ${section.available ? "" : `
+                <span class="nutrition-card-soon">
+                  Скоро
+                </span>
+              `}
+
+              <div class="nutrition-card-art">
+                <span class="nutrition-card-emoji">
+                  ${content.image}
+                </span>
+              </div>
+
+              <span class="nutrition-card-title">
+                ${section.title}
+              </span>
+
+              <span class="nutrition-card-description">
+                ${content.description}
+              </span>
+            </button>
+          `;
+        }).join("")}
       </div>
     </div>
   `;
@@ -130,10 +320,15 @@ function openSection(sectionId) {
 
   app.innerHTML = `
     <div class="card">
-      <button type="button" class="secondary" id="backToFoodMenu">
+      <button
+        type="button"
+        class="secondary"
+        id="backToFoodMenu"
+      >
         ← Назад до меню
       </button>
-      <h3>${section.icon} ${section.title}</h3>
+
+      <h3>${section.title}</h3>
     </div>
 
     <div id="nutritionSectionContent"></div>
@@ -144,15 +339,25 @@ function openSection(sectionId) {
 
   const content = app.querySelector("#nutritionSectionContent");
 
-  if (sectionId === "products" ||
-      sectionId === "add-product" ||
-      sectionId === "shopping") {
-    stopSection = mountProductsShopping(content, db, currentUser);
+  if (
+    sectionId === "products" ||
+    sectionId === "add-product" ||
+    sectionId === "shopping"
+  ) {
+    stopSection = mountProductsShopping(
+      content,
+      db,
+      currentUser
+    );
     return;
   }
 
   if (sectionId === "recipes") {
-    stopSection = mountRecipes(content, db, currentUser);
+    stopSection = mountRecipes(
+      content,
+      db,
+      currentUser
+    );
   }
 }
 
@@ -162,8 +367,10 @@ function openNutrition() {
     return;
   }
 
-  if (!app.querySelector("#backToFoodMenu") &&
-      !app.querySelector("[data-section]")) {
+  if (
+    !app.querySelector(".nutrition-home") &&
+    !app.querySelector("#backToFoodMenu")
+  ) {
     showMenu();
   }
 }
@@ -191,3 +398,4 @@ document
       stopCurrentSection();
     });
   });
+}
