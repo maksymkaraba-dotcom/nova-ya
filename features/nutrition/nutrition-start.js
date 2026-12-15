@@ -11,7 +11,7 @@ const app = document.getElementById("app");
 
 let stopNutrition = null;
 let currentUser = null;
-let currentSection = null;
+let currentSection = "products";
 
 function isFoodTabActive() {
   return document
@@ -30,10 +30,6 @@ function createFoodLayout() {
   app.innerHTML = `
     <div class="card">
       <h3>🍽️ Харчування</h3>
-
-      <p class="notice">
-        Обери потрібний розділ.
-      </p>
 
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button type="button"
@@ -65,7 +61,7 @@ function mountCurrentSection() {
   stopCurrentSection();
 
   const content = app.querySelector("#foodSectionContent");
-  if (!content || !currentUser || !currentSection) return;
+  if (!content || !currentUser) return;
 
   app.querySelectorAll("[data-food-section]")
     .forEach(button => {
@@ -81,7 +77,7 @@ function mountCurrentSection() {
       db,
       currentUser
     );
-  } else if (currentSection === "products") {
+  } else {
     stopNutrition = mountProductsShopping(
       content,
       db,
@@ -100,9 +96,7 @@ function openNutrition() {
     createFoodLayout();
   }
 
-  if (currentSection) {
-    mountCurrentSection();
-  }
+  mountCurrentSection();
 }
 
 // Стежимо за входом користувача
@@ -129,6 +123,5 @@ document
   .forEach(button => {
     button.addEventListener("click", () => {
       stopCurrentSection();
-      currentSection = null;
     });
   });
