@@ -42,7 +42,7 @@ const shoppingRef = db => collection(db, "families", FAMILY_ID, "nutritionShoppi
 const productDoc = (db, id) => doc(db, "families", FAMILY_ID, "nutritionProducts", id);
 const shoppingDoc = (db, id) => doc(db, "families", FAMILY_ID, "nutritionShopping", id);
 
-export function mountProductsShopping(app, db, user) {
+export function mountProductsShopping(app, db, user, startScreen = "menu") {
   if (!user?.uid) {
     app.innerHTML = "<h2>Продукти</h2><p>Спочатку увійди в акаунт.</p>";
     return () => {};
@@ -56,7 +56,11 @@ export function mountProductsShopping(app, db, user) {
   // productForm — форма додавання або редагування
   // shopping — список покупок
   // shoppingForm — форма додавання покупки
-  let screen = "menu";
+  let screen = ({
+  products: "products",
+  "add-product": "productForm",
+  shopping: "shopping"
+}[startScreen] || "menu");
 
   let categoryFilter = "Усі категорії";
   let editingProductId = null;
