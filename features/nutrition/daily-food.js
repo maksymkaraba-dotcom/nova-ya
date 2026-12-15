@@ -27,6 +27,7 @@ const STATUSES = [
 ];
 
 export function mountDailyFood(app, db, user) {
+  alert("Модуль щоденного харчування запущено");
   if (!user?.uid) {
     app.innerHTML = "<p>Спочатку увійди в акаунт.</p>";
     return () => {};
