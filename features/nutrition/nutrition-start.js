@@ -71,7 +71,7 @@ const cardContent = {
   },
   recipes: {
     image: "📖",
-    description: "Твої улюблені страви та ідеї"
+    description: "Твої улюблені страви та ідеї",
     "add-recipe": {
   image: "➕",
   description: "Створи власний рецепт і збережи його"
@@ -360,7 +360,7 @@ function openSection(sectionId) {
     stopSection = mountRecipes(
       content,
       db,
-      currentUser
+      currentUser,
       sectionId
     );
   }
