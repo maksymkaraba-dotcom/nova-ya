@@ -339,10 +339,11 @@ function openSection(sectionId) {
     sectionId === "shopping"
   ) {
     stopSection = mountProductsShopping(
-      content,
-      db,
-      currentUser
-    );
+  content,
+  db,
+  currentUser,
+  sectionId
+);
     return;
   }
 
