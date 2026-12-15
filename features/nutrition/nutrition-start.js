@@ -9,9 +9,54 @@ import { mountRecipes } from "./recipes/index.js";
 
 const app = document.getElementById("app");
 
-let stopNutrition = null;
 let currentUser = null;
-let currentSection = "products";
+let stopSection = null;
+let currentSection = null;
+
+const sections = [
+  {
+    id: "products",
+    title: "Продукти вдома",
+    icon: "🏠",
+    available: true
+  },
+  {
+    id: "add-product",
+    title: "Додати продукт",
+    icon: "➕",
+    available: true
+  },
+  {
+    id: "shopping",
+    title: "Список покупок",
+    icon: "🛒",
+    available: true
+  },
+  {
+    id: "recipes",
+    title: "Книга рецептів",
+    icon: "📖",
+    available: true
+  },
+  {
+    id: "daily",
+    title: "Щоденне харчування",
+    icon: "🍽️",
+    available: false
+  },
+  {
+    id: "leftovers",
+    title: "Залишки готової їжі",
+    icon: "🥡",
+    available: false
+  },
+  {
+    id: "expiring",
+    title: "Продукти, які скоро закінчаться",
+    icon: "⏳",
+    available: false
+  }
+];
 
 function isFoodTabActive() {
   return document
@@ -20,86 +65,109 @@ function isFoodTabActive() {
 }
 
 function stopCurrentSection() {
-  if (stopNutrition) {
-    stopNutrition();
-    stopNutrition = null;
+  if (typeof stopSection === "function") {
+    stopSection();
   }
+
+  stopSection = null;
 }
 
-function createFoodLayout() {
+function showMenu() {
+  stopCurrentSection();
+  currentSection = null;
+
   app.innerHTML = `
     <div class="card">
-      <h3>🍽️ Харчування</h3>
+      <h2>🍽️ Харчування</h2>
+      <p>Оберіть потрібний розділ</p>
 
-      <div class="row" style="gap:8px;flex-wrap:wrap">
-        <button type="button"
-          data-food-section="products">
-          🛒 Продукти та покупки
-        </button>
-
-        <button type="button"
-          class="secondary"
-          data-food-section="recipes">
-          📖 Книга рецептів
-        </button>
+      <div class="grid" style="
+        display:grid;
+        grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+        gap:10px;
+      ">
+        ${sections.map(section => `
+          <button
+            type="button"
+            data-section="${section.id}"
+            ${section.available ? "" : "disabled"}
+            class="${section.available ? "" : "secondary"}"
+            style="
+              min-height:90px;
+              white-space:normal;
+              line-height:1.4;
+              opacity:${section.available ? "1" : "0.55"};
+            "
+          >
+            <span style="font-size:24px">
+              ${section.icon}
+            </span>
+            <br>
+            ${section.title}
+            ${section.available ? "" : "<br><small>Скоро</small>"}
+          </button>
+        `).join("")}
       </div>
     </div>
-
-    <div id="foodSectionContent"></div>
   `;
 
-  app.querySelectorAll("[data-food-section]")
-    .forEach(button => {
-      button.addEventListener("click", () => {
-        currentSection = button.dataset.foodSection;
-        mountCurrentSection();
-      });
+  app.querySelectorAll("[data-section]").forEach(button => {
+    button.addEventListener("click", () => {
+      openSection(button.dataset.section);
     });
+  });
 }
 
-function mountCurrentSection() {
+function openSection(sectionId) {
+  const section = sections.find(item => item.id === sectionId);
+
+  if (!section || !section.available || !currentUser) {
+    return;
+  }
+
   stopCurrentSection();
+  currentSection = sectionId;
 
-  const content = app.querySelector("#foodSectionContent");
-  if (!content || !currentUser) return;
+  app.innerHTML = `
+    <div class="card">
+      <button type="button" class="secondary" id="backToFoodMenu">
+        ← Назад до меню
+      </button>
+      <h3>${section.icon} ${section.title}</h3>
+    </div>
 
-  app.querySelectorAll("[data-food-section]")
-    .forEach(button => {
-      const active =
-        button.dataset.foodSection === currentSection;
+    <div id="nutritionSectionContent"></div>
+  `;
 
-      button.classList.toggle("secondary", !active);
-    });
+  app.querySelector("#backToFoodMenu")
+    .addEventListener("click", showMenu);
 
-  if (currentSection === "recipes") {
-    stopNutrition = mountRecipes(
-      content,
-      db,
-      currentUser
-    );
-  } else {
-    stopNutrition = mountProductsShopping(
-      content,
-      db,
-      currentUser
-    );
+  const content = app.querySelector("#nutritionSectionContent");
+
+  if (sectionId === "products" ||
+      sectionId === "add-product" ||
+      sectionId === "shopping") {
+    stopSection = mountProductsShopping(content, db, currentUser);
+    return;
+  }
+
+  if (sectionId === "recipes") {
+    stopSection = mountRecipes(content, db, currentUser);
   }
 }
 
 function openNutrition() {
-  if (!currentUser || !isFoodTabActive() || !app) {
+  if (!app || !currentUser || !isFoodTabActive()) {
     stopCurrentSection();
     return;
   }
 
-  if (!app.querySelector("#foodSectionContent")) {
-    createFoodLayout();
+  if (!app.querySelector("#backToFoodMenu") &&
+      !app.querySelector("[data-section]")) {
+    showMenu();
   }
-
-  mountCurrentSection();
 }
 
-// Стежимо за входом користувача
 onAuthStateChanged(auth, user => {
   currentUser = user;
 
@@ -110,14 +178,12 @@ onAuthStateChanged(auth, user => {
   }
 });
 
-// Відкриваємо харчування після натискання вкладки
 document
   .querySelector('nav button[data-tab="food"]')
   ?.addEventListener("click", () => {
     queueMicrotask(openNutrition);
   });
 
-// Зупиняємо слухачі, коли користувач залишає вкладку
 document
   .querySelectorAll('nav button:not([data-tab="food"])')
   .forEach(button => {
@@ -125,4 +191,3 @@ document
       stopCurrentSection();
     });
   });
-}
