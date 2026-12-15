@@ -6,6 +6,7 @@ import { onAuthStateChanged } from
 
 import { mountProductsShopping } from "./products-shopping.js?v=2";
 import { mountRecipes } from "./recipes/index.js";
+import { mountDailyFood } from "./daily-food.js?v=1";
 
 const app = document.getElementById("app");
 
