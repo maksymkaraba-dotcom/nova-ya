@@ -9,7 +9,7 @@ import {
 
 const FAMILY_ID = "main";
 
-const PEOPLE = ["Оксана", "Юра", "Джек"];
+const PEOPLE = ["Юра", "Оксана", "Яцек"];
 
 const MEALS = [
   "Сніданок",
@@ -56,10 +56,10 @@ export function mountDailyFood(app, db, user) {
   function render() {
     if (stopped) return;
 
-    const rows = PEOPLE.map(person => `
+        const rows = MEALS.map(meal => `
       <tr>
-        <th>${person}</th>
-        ${MEALS.map(meal => {
+        <th>${meal}</th>
+        ${PEOPLE.map(person => {
           const status = getStatus(person, meal);
           const item = STATUSES.find(s => s.value === status);
 
@@ -71,7 +71,7 @@ export function mountDailyFood(app, db, user) {
                 data-person="${person}"
                 data-meal="${meal}"
                 title="${item?.label || "Не позначено"}"
-                aria-label="${person}: ${meal}, ${item?.label || "не позначено"}"
+                aria-label="${person}: ${meal}, ${item?.label || "Не позначено"}"
               >${item?.icon || "○"}</button>
             </td>
           `;
@@ -159,8 +159,8 @@ export function mountDailyFood(app, db, user) {
           <table>
             <thead>
               <tr>
-                <th>Хто</th>
-                ${MEALS.map(meal => `<th>${meal}</th>`).join("")}
+                          <th>Прийом їжі</th>
+          ${PEOPLE.map(person => `<th>${person}</th>`).join("")}
               </tr>
             </thead>
             <tbody>${rows}</tbody>
