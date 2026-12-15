@@ -27,7 +27,6 @@ const STATUSES = [
 ];
 
 export function mountDailyFood(app, db, user) {
-  alert("Модуль щоденного харчування запущено");
   if (!user?.uid) {
     app.innerHTML = "<p>Спочатку увійди в акаунт.</p>";
     return () => {};
@@ -236,10 +235,13 @@ export function mountDailyFood(app, db, user) {
       render();
     },
     error => {
-      console.error("Daily food sync error:", error);
-      if (!stopped) {
-        app.innerHTML = "<p>Не вдалося завантажити харчування.</p>";
-      }
+  console.error("Daily food sync error:", error);
+  if (!stopped) {
+    app.innerHTML = `
+      <p>Помилка завантаження:</p>
+      <p>${error.code || error.message || "Невідома помилка"}</p>
+    `;
+  }
     }
   );
 
