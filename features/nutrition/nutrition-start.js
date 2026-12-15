@@ -35,6 +35,11 @@ const sections = [
     available: true
   },
   {
+  id: "add-recipe",
+  title: "Додати рецепт",
+  available: true
+},
+  {
     id: "daily",
     title: "Щоденне харчування",
     available: false
@@ -67,6 +72,10 @@ const cardContent = {
   recipes: {
     image: "📖",
     description: "Твої улюблені страви та ідеї"
+    "add-recipe": {
+  image: "➕",
+  description: "Створи власний рецепт і збережи його"
+},
   },
   daily: {
     image: "🍲",
@@ -347,11 +356,12 @@ function openSection(sectionId) {
     return;
   }
 
-  if (sectionId === "recipes") {
+  if (sectionId === "recipes" || sectionId === "add-recipe") {
     stopSection = mountRecipes(
       content,
       db,
       currentUser
+      sectionId
     );
   }
 }
