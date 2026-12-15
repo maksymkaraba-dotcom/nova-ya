@@ -72,11 +72,11 @@ const cardContent = {
   recipes: {
     image: "📖",
     description: "Твої улюблені страви та ідеї",
+    },
     "add-recipe": {
   image: "➕",
   description: "Створи власний рецепт і збережи його"
 },
-  },
   daily: {
     image: "🍲",
     description: "Сніданки, обіди та вечері"
