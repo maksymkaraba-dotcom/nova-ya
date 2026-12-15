@@ -43,7 +43,7 @@ const sections = [
   {
     id: "daily",
     title: "Щоденне харчування",
-    available: false
+    available: true
   },
   {
     id: "leftovers",
