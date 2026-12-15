@@ -4,7 +4,7 @@ import { auth, db } from "../../firebase.js";
 import { onAuthStateChanged } from
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-import { mountProductsShopping } from "./products-shopping.js";
+import { mountProductsShopping } from "./products-shopping.js?v=2";
 import { mountRecipes } from "./recipes/index.js";
 
 const app = document.getElementById("app");
