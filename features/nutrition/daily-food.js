@@ -21,9 +21,9 @@ const MEALS = [
 ];
 
 const STATUSES = [
-  { value: "ate", icon: "😊", label: "З'їв / з'їла" },
-  { value: "skipped", icon: "😲", label: "Пропустив / пропустила" },
-  { value: "not", icon: "😠", label: "Не їв / не їла" }
+  { value: "ate", icon: "✓", label: "З'їв / з'їла" },
+  { value: "skipped", icon: "!", label: "Пропустив / пропустила" },
+  { value: "not", icon: "✕", label: "Не їв / не їла" }
 ];
 
 export function mountDailyFood(app, db, user) {
@@ -62,12 +62,20 @@ export function mountDailyFood(app, db, user) {
         ${PEOPLE.map(person => {
           const status = getStatus(person, meal);
           const item = STATUSES.find(s => s.value === status);
+          const iconColor = status === "ate"
+  ? "#22c55e"
+  : status === "not"
+    ? "#ef4444"
+    : status === "skipped"
+      ? "#f59e0b"
+      : "#9ca3af";
 
           return `
             <td>
               <button
                 type="button"
                 class="daily-food-mark"
+                style="color:${iconColor}"
                 data-person="${person}"
                 data-meal="${meal}"
                 title="${item?.label || "Не позначено"}"
@@ -98,51 +106,65 @@ export function mountDailyFood(app, db, user) {
             font-size: 16px;
           }
 
-          .daily-food-scroll {
-            overflow-x: auto;
-            width: 100%;
-          }
+      
+.daily-food-scroll {
+    width: 100%;
+    overflow-x: hidden;
+}
 
-          .daily-food table {
-            border-collapse: collapse;
-            min-width: 650px;
-            width: 100%;
-          }
+.daily-food table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
 
-          .daily-food th,
-          .daily-food td {
-            padding: 10px 7px;
-            text-align: center;
-            border-bottom: 1px solid #7775;
-          }
+.daily-food th,
+.daily-food td {
+    padding: 5px 2px;
+    text-align: center;
+    border-bottom: 1px solid #555;
+    font-size: 12px;
+}
 
-          .daily-food th:first-child {
-            text-align: left;
-            position: sticky;
-            left: 0;
-            background: inherit;
-          }
+.daily-food th:first-child,
+.daily-food td:first-child {
+    width: 30%;
+    text-align: left;
+    font-size: 12px;
+    white-space: nowrap;
+}
 
-          .daily-food-mark {
-            border: 0;
-            background: transparent;
-            font-size: 27px;
-            min-width: 42px;
-            min-height: 42px;
-            cursor: pointer;
-          }
+.daily-food th:not(:first-child) {
+    font-size: 11px;
+    white-space: nowrap;
+}
 
-          .daily-food-legend {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-top: 18px;
-            font-size: 14px;
-          }
+.daily-food-mark {
+    border: 0;
+    background: transparent;
+    font-size: 21px;
+    font-weight: bold;
+    width: 30px;
+    height: 32px;
+    min-width: 30px;
+    min-height: 32px;
+    padding: 0;
+    cursor: pointer;
+}
 
-          .daily-food-legend span {
-            white-space: nowrap;
-          }
+.daily-food-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 12px;
+}
+
+.daily-food-legend span {
+    white-space: nowrap;
+}
+
         </style>
 
         <h3>Щоденне харчування</h3>
@@ -168,11 +190,11 @@ export function mountDailyFood(app, db, user) {
         </div>
 
         <div class="daily-food-legend">
-          <span>😊 З'їв / з'їла</span>
-          <span>😲 Пропустив / пропустила</span>
-          <span>😠 Не їв / не їла</span>
-          <span>○ Не позначено</span>
-        </div>
+    <span style="color:#22c55e">✓ З'їв / з'їла</span>
+    <span style="color:#f59e0b">! Пропустив / пропустила</span>
+    <span style="color:#ef4444">✕ Не їв / не їла</span>
+    <span style="color:#9ca3af">○ Не позначено</span>
+</div>
       </section>
     `;
 
