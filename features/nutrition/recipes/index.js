@@ -126,7 +126,7 @@ function compressPhoto(file) {
 /**
  * Головна функція підключення книги рецептів.
  */
-export function mountRecipes(app, db, user) {
+export function mountRecipes(app, db, user, startScreen = "menu") {
   if (!app || !db || !user?.uid) {
     if (app) {
       app.innerHTML = "<p>Спочатку увійди в сімейний акаунт.</p>";
@@ -149,6 +149,9 @@ export function mountRecipes(app, db, user) {
 
   let stopped = false;
   let isFormOpen = false;
+  if (startScreen === "add-recipe") {
+  isFormOpen = true;
+  }
 
   /**
    * Відображення всієї сторінки.
@@ -166,13 +169,6 @@ export function mountRecipes(app, db, user) {
 
     app.innerHTML = `
       <div class="recipes-module">
-${!isFormOpen && !editing ? `
-  <section class="card">
-    <button type="button" id="addRecipeButton">
-      ＋ Додати рецепт
-    </button>
-  </section>
-` : ""}
 
         ${(editing || isFormOpen) ? renderRecipeForm(editing || null) : ""}
 
@@ -281,12 +277,7 @@ ${!isFormOpen && !editing ? `
    * Кнопки відкриття рецептів.
    */
   function bindRecipeList() {
-      app.querySelector("#addRecipeButton")?.addEventListener("click", () => {
-    isFormOpen = true;
-    selectedId = null;
-    editingId = null;
-    render();
-  });
+      
     app.querySelectorAll("[data-open-recipe]").forEach(button => {
       button.addEventListener("click", () => {
         selectedId = button.dataset.openRecipe;
