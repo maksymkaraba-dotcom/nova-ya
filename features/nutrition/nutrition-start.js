@@ -358,7 +358,7 @@ function openSection(sectionId) {
 let foodIsOpen = false;
 
 function openNutrition() {
-  if (!app || !currentUser || !foodIsOpen) {
+  if (!app || !foodIsOpen) {
     stopCurrentSection();
     return;
   }
