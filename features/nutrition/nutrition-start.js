@@ -365,6 +365,14 @@ function openSection(sectionId) {
       sectionId
     );
   }
+    if (sectionId === "daily") {
+    stopSection = mountDailyFood(
+      content,
+      db,
+      currentUser
+    );
+    return;
+    }
 }
 
 let foodIsOpen = false;
