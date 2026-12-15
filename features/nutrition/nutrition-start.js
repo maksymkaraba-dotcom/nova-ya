@@ -132,4 +132,3 @@ document
       currentSection = null;
     });
   });
-}
