@@ -82,12 +82,6 @@ const cardContent = {
   }
 };
 
-function isFoodTabActive() {
-  return document
-    .querySelector('nav button[data-tab="food"]')
-    ?.classList.contains("active") === true;
-}
-
 function stopCurrentSection() {
   if (typeof stopSection === "function") {
     stopSection();
@@ -361,41 +355,42 @@ function openSection(sectionId) {
   }
 }
 
+let foodIsOpen = false;
+
 function openNutrition() {
-  if (!app || !currentUser || !isFoodTabActive()) {
+  if (!app || !currentUser || !foodIsOpen) {
     stopCurrentSection();
     return;
   }
 
-  if (
-    !app.querySelector(".nutrition-home") &&
-    !app.querySelector("#backToFoodMenu")
-  ) {
-    showMenu();
-  }
+  showMenu();
 }
+
+function handleFoodOpen() {
+  foodIsOpen = true;
+  openNutrition();
+}
+
+function handleOtherTab() {
+  foodIsOpen = false;
+  currentSection = null;
+  stopCurrentSection();
+}
+
+window.addEventListener("nova:food-open", handleFoodOpen);
+
+document
+  .querySelectorAll('nav button:not([data-tab="food"])')
+  .forEach(button => {
+    button.addEventListener("click", handleOtherTab);
+  });
 
 onAuthStateChanged(auth, user => {
   currentUser = user;
 
-  if (isFoodTabActive()) {
+  if (foodIsOpen) {
     openNutrition();
   } else {
     stopCurrentSection();
   }
 });
-
-document
-  .querySelector('nav button[data-tab="food"]')
-  ?.addEventListener("click", () => {
-    queueMicrotask(openNutrition);
-  });
-
-document
-  .querySelectorAll('nav button:not([data-tab="food"])')
-  .forEach(button => {
-    button.addEventListener("click", () => {
-      stopCurrentSection();
-    });
-  });
-}
