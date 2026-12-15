@@ -136,6 +136,7 @@ function render(){
   app.querySelectorAll('[data-evdel]').forEach(x=>x.onclick=()=>{if(confirm('Видалити цю подію?'))window.novaDeleteEvent(x.dataset.evdel,x.dataset.scope).catch(e=>alert('Не вдалося видалити: '+e.message));});
 }else if(tab==='food'){
   app.innerHTML = "";
+     window.dispatchEvent(new Event("nova:food-open"));
 }else{
   app.innerHTML=`<h2>Профіль і сім’я</h2><div class="card"><h3>Особистий профіль</h3><p class="muted">Анкета, цілі, заміри та приватні записи будуть додані окремо.</p></div><div class="card"><h3>Сімейний доступ</h3><p class="muted">Увійшла як: ${esc(currentUser?.email||'')}</p><p class="small">Особисті дані кожного користувача залишаються приватними. Сімейні справи та події доступні схваленим учасникам.</p></div><div class="card"><h3>Приватність</h3><p class="muted">Зовнішні сповіщення з особистими даними не надсилаються.</p></div>${currentUser?.uid===window.NOVA_OWNER_UID?'<div class="card"><h3>Заявки на доступ</h3><div id="requestsBox">Завантаження…</div></div>':''}<button class="secondary" id="logoutButton">Вийти з акаунта</button>`;
   $('#logoutButton').onclick=async()=>{await window.novaSignOut();};
