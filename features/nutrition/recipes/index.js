@@ -148,6 +148,7 @@ export function mountRecipes(app, db, user) {
   let stopDetails = null;
 
   let stopped = false;
+  let isFormOpen = false;
 
   /**
    * Відображення всієї сторінки.
@@ -165,8 +166,15 @@ export function mountRecipes(app, db, user) {
 
     app.innerHTML = `
       <div class="recipes-module">
+${!isFormOpen && !editing ? `
+  <section class="card">
+    <button type="button" id="addRecipeButton">
+      ＋ Додати рецепт
+    </button>
+  </section>
+` : ""}
 
-        ${renderRecipeForm(editing || null)}
+        ${(editing || isFormOpen) ? renderRecipeForm(editing || null) : ""}
 
         <section class="card">
           <h3>🍲 Сімейна книга рецептів</h3>
@@ -257,11 +265,13 @@ export function mountRecipes(app, db, user) {
           alert("Рецепт додано до сімейної книги!");
         }
 
+        isFormOpen = false;
         render();
       },
 
       onCancel: () => {
         editingId = null;
+        isFormOpen = false;
         render();
       }
     });
@@ -271,6 +281,12 @@ export function mountRecipes(app, db, user) {
    * Кнопки відкриття рецептів.
    */
   function bindRecipeList() {
+      app.querySelector("#addRecipeButton")?.addEventListener("click", () => {
+    isFormOpen = true;
+    selectedId = null;
+    editingId = null;
+    render();
+  });
     app.querySelectorAll("[data-open-recipe]").forEach(button => {
       button.addEventListener("click", () => {
         selectedId = button.dataset.openRecipe;
