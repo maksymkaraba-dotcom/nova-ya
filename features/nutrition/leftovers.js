@@ -240,6 +240,7 @@ toggleButton.addEventListener("click", () => {
         };
 
         if (editingId) {
+          alert("Починаю зберігати зміни");
           await updateDoc(
             doc(leftoversRef(db), editingId),
             payload
