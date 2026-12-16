@@ -53,6 +53,7 @@ export function mountLeftovers(app, db, user) {
   let leftovers = [];
   let editingId = null;
   let stopped = false;
+  let formOpen = false;
 
   function render() {
     if (stopped) return;
@@ -67,10 +68,15 @@ export function mountLeftovers(app, db, user) {
     app.innerHTML = `
       <h2>🍲 Залишки готової їжі</h2>
 
-      <div class="card">
-        <h3>${editing ? "✏️ Редагувати запис" : "＋ Додати залишки"}</h3>
+      <button type="button" id="toggleLeftoverForm">
+  ＋ Додати залишки
+</button>
 
-        <form id="leftoverForm">
+<div class="card" id="leftoverFormCard"
+  style="${formOpen ? "" : "display:none;"}">
+  <h3>${editing ? "✏️ Редагувати запис" : "＋ Додати залишки"}</h3>
+  <form id="leftoverForm">
+
           <label>Назва страви</label>
           <input
             name="name"
@@ -191,7 +197,13 @@ export function mountLeftovers(app, db, user) {
 
   function wireButtons() {
     const form = app.querySelector("#leftoverForm");
+const toggleButton = app.querySelector("#toggleLeftoverForm");
 
+toggleButton.addEventListener("click", () => {
+  formOpen = !formOpen;
+  if (!formOpen) editingId = null;
+  render();
+});
     form.onsubmit = async event => {
       event.preventDefault();
 
@@ -238,6 +250,9 @@ export function mountLeftovers(app, db, user) {
             createdAt: serverTimestamp()
           });
         }
+        formOpen = false;
+editingId = null;
+render();
       } catch (error) {
         console.error("Save leftovers:", error);
         alert("Не вдалося зберегти: " + error.message);
