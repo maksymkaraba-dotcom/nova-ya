@@ -51,14 +51,12 @@ export function mountLeftovers(app, db, user) {
   }
 
   let leftovers = [];
-  let editingId = null;
+  let editing = null;
   let stopped = false;
   let formOpen = false;
 
   function render() {
     if (stopped) return;
-
-    const editing = leftovers.find(item => item.id === editingId);
 
     const sorted = [...leftovers].sort((a, b) => {
       return (a.useBy || "9999-12-31")
@@ -68,7 +66,7 @@ export function mountLeftovers(app, db, user) {
     app.innerHTML = `
       <h2>🍲 Залишки готової їжі</h2>
 
-${!editingId ? `
+${!editing ? `
       <button type="button" id="toggleLeftoverForm">
   ＋ Додати залишки
 </button>
@@ -238,51 +236,55 @@ toggleButton.addEventListener("click", () => {
           useBy,
           updatedAt: serverTimestamp()
         };
+        if (editing) {
+  await updateDoc(
+    doc(leftoversRef(db), editing.id),
+    payload
+  );
+} else {
+  await addDoc(leftoversRef(db), {
+    ...payload,
+    ownerUid: user.uid,
+    createdAt: serverTimestamp()
+  });
+}
 
-        if (editingId) {
-          alert("Починаю зберігати зміни");
-          await updateDoc(
-            doc(leftoversRef(db), editingId),
-            payload
-          );
-          editingId = null;
-        } else {
-          await addDoc(leftoversRef(db), {
-            ...payload,
-            ownerUid: user.uid,
-            createdAt: serverTimestamp()
-          });
-        }
-        formOpen = false;
-editingId = null;
+editing = null;
+formOpen = false;
 render();
       } catch (error) {
         console.error("Save leftovers:", error);
         alert("Не вдалося зберегти: " + error.message);
         if (button.isConnected) {
           button.disabled = false;
-          button.textContent = editingId
-            ? "Зберегти зміни"
-            : "Додати до списку";
+          button.textContent = editing
+  ? "Зберегти зміни"
+  : "Додати до списку";
         }
       }
     };
 
     app.querySelectorAll("[data-edit]").forEach(button => {
-      button.onclick = () => {
-        editingId = button.dataset.edit;
-        formOpen = true;
-        render();
-        app.querySelector("#leftoverForm")
-          ?.scrollIntoView({ behavior: "smooth" });
-      };
-    });
+  button.onclick = () => {
+    editing = leftovers.find(
+      item => item.id === button.dataset.edit
+    );
+
+    if (!editing) return;
+
+    formOpen = true;
+    render();
+
+    app.querySelector("#leftoverForm")
+      ?.scrollIntoView({ behavior: "smooth" });
+  };
+});
 
     app.querySelector("#cancelEdit")?.addEventListener("click", () => {
-      editingId = null;
-      formOpen = false;
-      render();
-    });
+  editing = null;
+  formOpen = false;
+  render();
+});
 
     app.querySelectorAll("[data-delete]").forEach(button => {
       button.onclick = async () => {
@@ -301,7 +303,10 @@ render();
             doc(leftoversRef(db), item.id)
           );
 
-          if (editingId === item.id) editingId = null;
+          if (editing?.id === item.id) {
+  editing = null;
+  formOpen = false;
+          }
         } catch (error) {
           console.error("Delete leftovers:", error);
           alert("Не вдалося видалити: " + error.message);
