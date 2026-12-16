@@ -374,7 +374,6 @@ function openSection(sectionId) {
     );
     return;
     }
-}
 if (sectionId === "leftovers") {
   stopSection = mountLeftovers(
     content,
