@@ -54,8 +54,8 @@ const sections = [
   },
   {
     id: "expiring",
-    title: "Продукти, які скоро закінчаться",
-    available: false
+    title: "Товари для дому",
+    available: true
   }
 ];
 
@@ -88,9 +88,9 @@ const cardContent = {
     image: "🥡",
     description: "Збережи готову їжу"
   },
-  expiring: {
-    image: "⏳",
-    description: "Не дай продуктам зіпсуватися"
+  household: {
+    image: "🏠",
+    description: "Облік побутових товарів і запасів"
   }
 };
 
@@ -383,6 +383,14 @@ if (sectionId === "leftovers") {
   );
   return;
 }
+  if (sectionId === "household") {
+  stopSection = mountHousehold(
+    content,
+    db,
+    currentUser
+  );
+  return;
+  }
 }
   
 let foodIsOpen = false;
