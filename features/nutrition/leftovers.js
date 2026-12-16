@@ -68,9 +68,11 @@ export function mountLeftovers(app, db, user) {
     app.innerHTML = `
       <h2>🍲 Залишки готової їжі</h2>
 
+${!editingId ? `
       <button type="button" id="toggleLeftoverForm">
   ＋ Додати залишки
 </button>
+` : ""}
 
 <div class="card" id="leftoverFormCard"
   style="${formOpen ? "" : "display:none;"}">
@@ -268,6 +270,7 @@ render();
     app.querySelectorAll("[data-edit]").forEach(button => {
       button.onclick = () => {
         editingId = button.dataset.edit;
+        formOpen = true;
         render();
         app.querySelector("#leftoverForm")
           ?.scrollIntoView({ behavior: "smooth" });
@@ -276,6 +279,7 @@ render();
 
     app.querySelector("#cancelEdit")?.addEventListener("click", () => {
       editingId = null;
+      formOpen = false;
       render();
     });
 
