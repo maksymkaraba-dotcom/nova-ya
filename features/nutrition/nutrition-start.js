@@ -53,7 +53,7 @@ const sections = [
     available: true
   },
   {
-    id: "expiring",
+    id: "household",
     title: "Товари для дому",
     available: true
   }
