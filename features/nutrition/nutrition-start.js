@@ -382,7 +382,8 @@ if (sectionId === "leftovers") {
   );
   return;
 }
-
+}
+  
 let foodIsOpen = false;
 
 function openNutrition() {
