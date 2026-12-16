@@ -521,6 +521,9 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
         if (!p) return;
 
         try {
+        if (p.sourceType === "household") {
+          await deleteDoc(shoppingDoc(db, p.id));
+        } else {
           const batch = writeBatch(db);
 
           batch.set(doc(productRef(db)), {
@@ -536,6 +539,12 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
 
           batch.delete(shoppingDoc(db, p.id));
           await batch.commit();
+        }
+
+        paint();
+      } catch (err) {
+        alert("Не вдалося повернути продукт: " + (err.message || err));
+      }
         } catch (err) {
           alert("Не вдалося повернути продукт: " + (err.message || err));
         }
