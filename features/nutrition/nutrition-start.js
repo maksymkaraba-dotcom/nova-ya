@@ -7,6 +7,7 @@ import { onAuthStateChanged } from
 import { mountProductsShopping } from "./products-shopping.js?v=2";
 import { mountRecipes } from "./recipes/index.js";
 import { mountDailyFood } from "./daily-food.js?v=1";
+import { mountLeftovers } from "./leftovers.js?v=1";
 
 const app = document.getElementById("app");
 
@@ -48,7 +49,7 @@ const sections = [
   {
     id: "leftovers",
     title: "Залишки готової їжі",
-    available: false
+    available: true
   },
   {
     id: "expiring",
@@ -373,6 +374,14 @@ function openSection(sectionId) {
     );
     return;
     }
+}
+if (sectionId === "leftovers") {
+  stopSection = mountLeftovers(
+    content,
+    db,
+    currentUser
+  );
+  return;
 }
 
 let foodIsOpen = false;
