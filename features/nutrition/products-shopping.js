@@ -545,9 +545,6 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
       } catch (err) {
         alert("Не вдалося повернути продукт: " + (err.message || err));
       }
-        } catch (err) {
-          alert("Не вдалося повернути продукт: " + (err.message || err));
-        }
       };
     });
 
