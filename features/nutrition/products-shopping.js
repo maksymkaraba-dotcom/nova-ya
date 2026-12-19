@@ -11,13 +11,6 @@ import {
 
 const FAMILY_ID = "main";
 
-const CATEGORIES = [
-  "Овочі та фрукти", "Молочні продукти", "М'ясо та риба",
-  "Крупи й макарони", "Хліб і випічка", "Бакалія",
-  "Заморожені продукти", "Консервація", "Напої",
-  "Спеції та соуси", "Солодощі", "Інше"
-];
-
 const UNITS = ["шт.", "г", "кг", "мл", "л", "уп.", "пач.", "бан."];
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
@@ -61,8 +54,6 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
   "add-product": "productForm",
   shopping: "shopping"
 }[startScreen] || "menu");
-
-  let categoryFilter = "Усі категорії";
   let editingProductId = null;
   let stopped = false;
 
@@ -158,11 +149,7 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
       p.expiryDate && daysUntil(p.expiryDate) < 0
     );
 
-    const visible = categoryFilter === "Усі категорії"
-      ? products
-      : products.filter(p =>
-          (p.category || "Інше") === categoryFilter
-        );
+    const visible = products;
 
     return `
       <h3>Продукти вдома</h3>
