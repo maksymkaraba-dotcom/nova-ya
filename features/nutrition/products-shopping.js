@@ -193,16 +193,6 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
         </div>
       ` : ""}
 
-      <label>Фільтр за категорією</label>
-      <select id="nsCategoryFilter">
-        <option>Усі категорії</option>
-        ${CATEGORIES.map(x => `
-          <option ${categoryFilter === x ? "selected" : ""}>
-            ${esc(x)}
-          </option>
-        `).join("")}
-      </select>
-
       <div class="card">
         ${visible.length ? visible.map(p => `
           <div class="task" style="align-items:flex-start;flex-wrap:wrap">
@@ -210,7 +200,6 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
               <b>${esc(p.name)}</b>
               <div class="muted">
                 ${esc(p.quantity)} ${esc(p.unit)} ·
-                ${esc(p.category || "Інше")}
               </div>
               ${p.expiryDate ? `
                 <div class="muted">
@@ -284,15 +273,6 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
             </div>
           </div>
 
-          <label>Категорія</label>
-          <select name="category">
-            ${CATEGORIES.map(x => `
-              <option ${((editing?.category || "Овочі та фрукти") === x) ? "selected" : ""}>
-                ${esc(x)}
-              </option>
-            `).join("")}
-          </select>
-
           <label>Термін придатності (необов'язково)</label>
           <input name="expiryDate" type="date"
             min="${today()}"
@@ -325,7 +305,6 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
               <b>${esc(p.name)}</b>
               <div class="muted">
                 ${esc(p.quantity)} ${esc(p.unit)} ·
-                ${esc(p.category || "Інше")}
               </div>
             </div>
 
@@ -369,13 +348,6 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
             </div>
           </div>
 
-          <label>Категорія</label>
-          <select name="category">
-            ${CATEGORIES.map(x => `
-              <option>${esc(x)}</option>
-            `).join("")}
-          </select>
-
           <button type="submit">Додати до списку</button>
           <button type="button" class="secondary" id="nsCancelShopping">
             Скасувати
@@ -384,13 +356,6 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
       </div>
     `;
   }
-
-  function wireProducts() {
-    app.querySelector("#nsCategoryFilter").onchange = e => {
-      categoryFilter = e.target.value;
-      paint();
-    };
-
     app.querySelectorAll("[data-edit-product]").forEach(button => {
       button.onclick = () => {
         editingProductId = button.dataset.editProduct;
@@ -411,7 +376,6 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
             name: p.name,
             quantity: p.quantity,
             unit: p.unit,
-            category: p.category || "Інше",
             ownerUid: user.uid,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp()
@@ -473,10 +437,8 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
         name,
         quantity,
         unit: f.elements.unit.value,
-        category: f.elements.category.value,
         expiryDate: f.elements.expiryDate.value || "",
         updatedAt: serverTimestamp(),
-        updatedBy: user.uid
       };
 
       try {
@@ -486,8 +448,7 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
         } else {
           const match = products.find(p =>
             p.name.toLocaleLowerCase("uk") === name.toLocaleLowerCase("uk") &&
-            p.unit === data.unit &&
-            p.category === data.category
+            p.unit === data.unit
           );
 
           if (match) {
@@ -530,7 +491,6 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
             name: p.name,
             quantity: p.quantity,
             unit: p.unit,
-            category: p.category || "Інше",
             expiryDate: "",
             ownerUid: user.uid,
             createdAt: serverTimestamp(),
@@ -581,7 +541,6 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
           name,
           quantity,
           unit: f.elements.unit.value,
-          category: f.elements.category.value,
           ownerUid: user.uid,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp()
