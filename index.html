@@ -137,10 +137,53 @@ function render(){
 }else if(tab==='food'){
   app.innerHTML = "";
      window.dispatchEvent(new Event("nova:food-open"));
-}else{
-  app.innerHTML=`<h2>Профіль і сім’я</h2><div class="card"><h3>Особистий профіль</h3><p class="muted">Анкета, цілі, заміри та приватні записи будуть додані окремо.</p></div><div class="card"><h3>Сімейний доступ</h3><p class="muted">Увійшла як: ${esc(currentUser?.email||'')}</p><p class="small">Особисті дані кожного користувача залишаються приватними. Сімейні справи та події доступні схваленим учасникам.</p></div><div class="card"><h3>Приватність</h3><p class="muted">Зовнішні сповіщення з особистими даними не надсилаються.</p></div>${currentUser?.uid===window.NOVA_OWNER_UID?'<div class="card"><h3>Заявки на доступ</h3><div id="requestsBox">Завантаження…</div></div>':''}<button class="secondary" id="logoutButton">Вийти з акаунта</button>`;
-  $('#logoutButton').onclick=async()=>{await window.novaSignOut();};
-  if(currentUser?.uid===window.NOVA_OWNER_UID)window.novaLoadRequests();
+   }else{
+  const userName=currentUser?.displayName||"";
+  app.innerHTML=`
+    <h2>Профіль</h2>
+
+    <div class="card">
+      <h3>Мій профіль</h3>
+      <p class="muted">Твої особисті дані та налаштування акаунта.</p>
+
+      <form id="profileNameForm">
+        <label for="profileName">Моє ім’я</label>
+        <input id="profileName" maxlength="60"
+          value="${esc(userName)}" placeholder="Введи своє ім’я">
+        <button type="submit">Зберегти ім’я</button>
+      </form>
+
+      <p class="muted">Електронна пошта</p>
+      <p>${esc(currentUser?.email||"")}</p>
+
+      <button class="secondary" id="changeEmailButton">
+        Змінити електронну пошту
+      </button>
+
+      <button class="secondary" id="changePasswordButton">
+        Змінити пароль
+      </button>
+    </div>
+
+    <div class="card">
+      <h3>Моя сім’я</h3>
+      <p class="muted">
+        Тут будуть учасники сім’ї, запрошення та керування доступом.
+      </p>
+    </div>
+
+    ${currentUser?.uid===window.NOVA_OWNER_UID?
+      '<div class="card"><h3>Заявки на доступ</h3><div id="requestsBox">Завантаження…</div></div>':''}
+
+    <button class="secondary" id="logoutButton">Вийти з акаунта</button>
+  `;
+
+  $('#logoutButton').onclick=async()=>{
+    await window.novaSignOut();
+  };
+
+  if(currentUser?.uid===window.NOVA_OWNER_UID)
+    window.novaLoadRequests();
  }
 }
 </script>
