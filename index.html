@@ -201,6 +201,29 @@ let stopTasksShared=null,stopTasksPrivate=null,stopEventsShared=null,stopEventsP
 window.NOVA_OWNER_UID=OWNER_UID;
 window.novaSignOut=()=>signOut(auth);
 window.novaLoadRequests=loadRequests;
+  window.novaSaveProfileName = async (name) => {
+  const user = auth.currentUser;
+
+  if (!user) {
+    throw new Error("Потрібно увійти в акаунт.");
+  }
+
+  name = name.trim();
+
+  if (!name) {
+    throw new Error("Введи своє ім’я.");
+  }
+
+  if (name.length > 60) {
+    throw new Error("Ім’я не може бути довшим за 60 символів.");
+  }
+
+  await updateProfile(user, {
+    displayName: name
+  });
+
+  return name;
+};
 
 function stopDataListeners(){[stopTasksShared,stopTasksPrivate,stopEventsShared,stopEventsPrivate].forEach(fn=>{if(fn)fn();});stopTasksShared=stopTasksPrivate=stopEventsShared=stopEventsPrivate=null;}
 function switchAuth(mode){const isLogin=mode==="login";loginForm.classList.toggle("hidden",!isLogin);registerForm.classList.toggle("hidden",isLogin);document.getElementById("showLogin").className=isLogin?"selected":"notSelected";document.getElementById("showRegister").className=isLogin?"notSelected":"selected";message.textContent="";}
