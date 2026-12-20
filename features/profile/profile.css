@@ -1,0 +1,44 @@
+.profile-page {
+  padding: 4px 0 24px;
+}
+
+.profile-page h2 {
+  margin: 8px 0 14px;
+}
+
+.profile-card {
+  background: var(--panel);
+  border-radius: 17px;
+  padding: 16px;
+  margin: 10px 0;
+}
+
+.profile-card h3 {
+  margin: 0 0 8px;
+}
+
+.profile-muted {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.profile-email {
+  overflow-wrap: anywhere;
+  margin: 5px 0 14px;
+}
+
+.profile-card form {
+  margin-top: 12px;
+}
+
+.profile-card button {
+  margin-top: 5px;
+}
+
+.profile-message {
+  min-height: 18px;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 8px 0 0;
+}
