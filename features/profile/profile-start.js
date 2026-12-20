@@ -5,7 +5,10 @@ import { onAuthStateChanged, signOut } from
 import { saveProfileName } from "./profile-account.js";
 import { renderFamilySection } from "./profile-family.js";
 
-import "./profile.css";
+const profileStyles = document.createElement("link");
+profileStyles.rel = "stylesheet";
+profileStyles.href = "./features/profile/profile.css";
+document.head.appendChild(profileStyles);
 
 const app = document.getElementById("app");
 
