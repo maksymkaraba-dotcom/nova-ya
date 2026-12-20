@@ -343,6 +343,7 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
       </div>
     `;
   }
+  function wireProducts() {
     app.querySelectorAll("[data-edit-product]").forEach(button => {
       button.onclick = () => {
         editingProductId = button.dataset.editProduct;
