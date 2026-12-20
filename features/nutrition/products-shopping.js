@@ -431,7 +431,10 @@ export function mountProductsShopping(app, db, user, startScreen = "menu") {
 
       try {
         if (editingProductId) {
-          await updateDoc(productDoc(db, editingProductId), data);
+          await updateDoc(productDoc(db, editingProductId), {
+  ...data,
+  updatedBy: user.uid
+});
           editingProductId = null;
         } else {
           const match = products.find(p =>
